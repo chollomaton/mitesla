@@ -1,0 +1,48 @@
+'use strict';
+// Local only. No real API, no personal profile. Fails if Chromium cannot start.
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const http=require('node:http');
+const path=require('node:path');
+const {performance}=require('node:perf_hooks');
+const {lanzarChromium,PROJECT_ROOT}=require('./helpers/browser');
+const allowed=new Set(['index.html','app.js','pre-delivery.js','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js']);
+const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
+(async()=>{
+  const browser=await lanzarChromium();
+  const server=http.createServer(async(req,res)=>{
+    const u=new URL(req.url,'http://localhost');const name=u.pathname.replace(/^\/mitesla\//,'')||'index.html';
+    if(!u.pathname.startsWith('/mitesla/')||!allowed.has(name)){res.writeHead(404);res.end('Not found');return;}
+    res.setHeader('content-type',types[path.extname(name)]);res.end(await fs.readFile(path.join(PROJECT_ROOT,name)));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port+'/mitesla/';
+  try{
+    for(const viewport of [{width:390,height:844},{width:1440,height:900}]){
+      const ctx=await browser.newContext({viewport,acceptDownloads:true});
+      const errors=[];const network=[];
+      await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():(network.push(r.request().url()),r.abort()));
+      const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+      const t=performance.now();await page.goto(base);await page.locator('#pre-delivery summary').click();const startup=performance.now()-t;
+      const before=await page.evaluate(()=>localStorage.getItem('mitesla-datos'));
+      for(const [k,v] of Object.entries({capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,distance:225,reserve:20})){
+        const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
+      }
+      assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
+      assert.equal(await page.locator('[data-pd-result="homeCost"]').textContent(),'10');
+      await page.locator('[data-pd-check="docs"]').check();
+      assert.match(await page.locator('#pd-progress').textContent(),/^1 de 7/);
+      assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-export').click()]);
+      const data=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.equal(data.kind,'MI_TESLA_PLANNING_ONLY');assert.equal(data.inputs.capacity,75);
+      await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+      await ctx.setOffline(true);await page.reload();await page.locator('#pre-delivery summary').click();
+      assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
+      assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
+      assert.deepEqual(errors,[]);assert(!network.some(u=>/oauth|vehicles|vehicle_data|command/i.test(u)));
+      console.log(JSON.stringify({viewport,startupMs:Math.round(startup),status:'PASS',offline:true,zeroTeslaCalls:true}));
+      await ctx.close();
+    }
+  }finally{await browser.close();await new Promise(r=>server.close(r));}
+})().catch(e=>{console.error(e);process.exit(1)});

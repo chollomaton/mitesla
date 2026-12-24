@@ -1,0 +1,29 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> mitesla@4.1.0 test:backup
+> python3 -m unittest discover -s tools/backup -p test_backup.py -v
+
+test_append_only (test_backup.BackupTests.test_append_only) ... ok
+test_collection_corruption (test_backup.BackupTests.test_collection_corruption) ... ok
+test_duplicate_keys (test_backup.BackupTests.test_duplicate_keys) ... ok
+test_empty_backup_restore (test_backup.BackupTests.test_empty_backup_restore) ... ok
+test_existing_target_never_overwritten (test_backup.BackupTests.test_existing_target_never_overwritten) ... ok
+test_export_readonly_and_deterministic_collections (test_backup.BackupTests.test_export_readonly_and_deterministic_collections) ... ok
+test_foreign_keys_invalid_even_with_valid_hash (test_backup.BackupTests.test_foreign_keys_invalid_even_with_valid_hash) ... ok
+test_global_corruption (test_backup.BackupTests.test_global_corruption) ... ok
+test_incompatible_version_and_migrations (test_backup.BackupTests.test_incompatible_version_and_migrations) ... ok
+test_invalid_backup_creates_no_target (test_backup.BackupTests.test_invalid_backup_creates_no_target) ... ok
+test_remote_target_rejected (test_backup.BackupTests.test_remote_target_rejected) ... ok
+test_schema_drift (test_backup.BackupTests.test_schema_drift) ... ok
+test_secret_in_nested_json_rejected (test_backup.BackupTests.test_secret_in_nested_json_rejected) ... ok
+test_secrets_excluded (test_backup.BackupTests.test_secrets_excluded) ... ok
+test_signed_duplicate_record_rejected (test_backup.BackupTests.test_signed_duplicate_record_rejected) ... ok
+test_signed_invalid_revision_rejected (test_backup.BackupTests.test_signed_invalid_revision_rejected) ... ok
+test_signed_unknown_column_rejected (test_backup.BackupTests.test_signed_unknown_column_rejected) ... ok
+test_synthetic_equivalence_tombstones_revision_null_zero_false (test_backup.BackupTests.test_synthetic_equivalence_tombstones_revision_null_zero_false) ... ok
+test_unstable_authority (test_backup.BackupTests.test_unstable_authority) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.574s
+
+OK

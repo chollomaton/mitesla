@@ -1,0 +1,25 @@
+# Checkpoint pre-delivery — 24/12/2026
+
+**NO-GO para producción.** Implementación inicial de la matriz reconstruida, no certificación integral.
+- Base: 9c5762a0479bbd45a2774b22650fa3af9058edc8.
+- Planning: nuevo módulo sin dependencias, sin red, sin credenciales y con almacenamiento propio `mitesla-pre-delivery-v1`; exportación planificada, validación de rango, cero legítimo, ausencia desconocida, persistencia por campo y aviso si falla el almacenamiento. No se toca DATOS ni la fuente canónica.
+- Icono: rayo rojo/fondo blanco en 180/192/512 PNG y marca de cabecera. Los tres archivos conservan las dimensiones previas. Instalaciones existentes pueden conservar iconos anteriores por política del sistema.
+- Service Worker: corrige borrado indiscriminado de Cache Storage compartida; solo familia Mi Tesla, shell con JS y Leaflet explícitos, versión coordinada, navegación a shell coherente por versión, otras aplicaciones y rutas de negocio excluidas. Notificaciones enfocan la ruta propia.
+- Modo coche: se conserva la navegación simplificada existente; formulario de planificación oculto por defecto en ese modo para evitar distracción.
+- Sin cambios en datos.json, backend, worker.js, d1, telemetry-bridge, herramientas de backup ni su configuración. Sin acceso a Tesla o D1, sin deploy. 0 servicios nuevos.
+- El README histórico no es prueba de arquitectura remota; este cambio no altera el contrato de producción.
+
+## Validación
+- Unit/VM del módulo y SW: 17 PASS (evidence/unit.log).
+- Benchmark puro Node: 100000 iteraciones; resultado medido en el log. No representa LCP/INP ni tiempo de navegador.
+- Regresión: 14 scripts PASS, 39 BLOCKED_ENV, 0 omisiones; todos los 39 fallan al lanzar Chromium antes de assertions de negocio. Exit global 1. No presentar esto como suite verde.
+- Backup 19/19 PASS, contrato remoto simulado 12/12 PASS.
+- Browser específico (HTTP local, browser real, escritorio/móvil, descarga, recarga offline): preparado; intento exit 1 por ejecutable ausente. El navegador del sistema apunta a binario inexistente; instalador Playwright devolvió HTTP 403. No se han certificado visuales, SW real, Safari/iPhone físico ni navegador Tesla.
+- Cuenta, datos, credenciales y recursos de producción no examinados ni escritos en esta fase. Los pins certificados y migraciones despliegue/backup pasan.
+- Pruebas pendientes: ejecutar tests/test_pre_delivery_browser.cjs y npm test en Chromium disponible, revisar startup/offline/actualización/contraste, repetir benchmark de navegador con comparación baseline, confirmar pruebas físicas cuando llegue el coche. No activar OAuth ni introducir token real; último paso independiente.
+
+## Riesgos y decisiones
+- Los quince rubros del plan son reconstruidos porque no se recuperó su listado literal; no se afirma equivalencia ni cierre integral.
+- Supuestos de cálculo exclusivamente manuales: no se fija capacidad de batería, consumo, tarifa, SOC ni potencia reales. No existe predicción de autonomía real ni curva de recarga. Presupuesto anual solo energía doméstica.
+- Exportación no constituye backup de negocio ni sincronización entre dispositivos; cambios simultáneos de pestañas no tienen una transacción global.
+- Las limitaciones del entorno impiden publicar. Mantener main y producción intactos.

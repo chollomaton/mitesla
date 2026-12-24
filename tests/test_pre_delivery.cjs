@@ -1,0 +1,38 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const {performance}=require('node:perf_hooks');
+const p=require('../pre-delivery.js');
+const root=path.join(__dirname,'..');
+const src=(f)=>fs.readFileSync(path.join(root,f),'utf8');
+let count=0;
+function test(name,fn){fn();count++;console.log('PASS '+name);}
+function calc(inputs){return p.calculate({version:1,inputs});}
+test('missing data remains unknown',()=>assert.deepEqual(calc({}),{}));
+test('charge energy, grid losses, power and cost',()=>assert.deepEqual(calc({capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4}),{range:500,batteryEnergy:45,gridEnergy:50,hours:5,homeCost:10,publicCost:20}));
+test('zero is not missing',()=>assert.deepEqual(calc({capacity:75,start:50,target:50,efficiency:90,power:5,homeRate:0}),{batteryEnergy:0,gridEnergy:0,hours:0,homeCost:0}));
+test('trip reserve and negative theoretical SOC',()=>{const r=calc({distance:500,consumption:20,capacity:75,start:80,reserve:20});assert.equal(r.tripEnergy,100);assert.equal(r.extraEnergy,55);assert.equal(r.tripFeasible,false);assert(r.projectedSoc<0)});
+test('trip exact reserve',()=>assert.equal(calc({distance:225,consumption:20,capacity:75,start:80,reserve:20}).tripFeasible,true));
+test('zero distance, SOC and reserve',()=>assert.equal(calc({distance:0,consumption:20,capacity:75,start:0,reserve:0}).tripFeasible,true));
+test('inverted SOC invalid for charge',()=>assert.deepEqual(calc({capacity:75,start:80,target:20}),{}));
+test('annual energy includes grid losses',()=>{const r=calc({annualKm:15000,consumption:15,efficiency:90,homeRate:.2,petrolConsumption:6,petrolPrice:1.6});assert.equal(r.annualEV,500);assert.equal(r.annualPetrol,1440);assert.equal(r.annualDifference,940)});
+test('validation rejects null, false, NaN, infinite, negative, oversized, whitespace and unlisted keys',()=>{for(const x of [null,false,NaN,Infinity,-1,999,'  ',''])assert.equal(p.valid('capacity',x),null);assert.equal(p.valid('secret',1),null);assert.equal(p.valid('homeRate',0),0)});
+test('export/state allowlist excludes secrets and foreign fields',()=>assert.deepEqual(p.clean(JSON.parse('{"version":1,"inputs":{"capacity":75,"secret":"dummy","__proto__":123},"checks":{"docs":true,"foreign":true},"token":"dummy"}')),{version:1,inputs:{capacity:75},checks:{docs:true}}));
+test('unknown version rejected',()=>assert.deepEqual(p.clean({version:2,inputs:{capacity:75}}),{version:1,inputs:{},checks:{}}));
+test('DOM bindings cover complete field and checklist list',()=>{const html=src('index.html');assert.deepEqual([...html.matchAll(/data-pd-input="([^"]+)"/g)].map(x=>x[1]).sort(),Object.keys(p.FIELDS).sort());assert.deepEqual([...html.matchAll(/data-pd-check="([^"]+)"/g)].map(x=>x[1]).sort(),p.TASKS.map(x=>x[0]).sort());assert(html.includes('src="pre-delivery.js"'));assert(html.includes('Solo planificación local'));});
+test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
+const handlers={};const deleted=[];
+const scope='https://chollomaton.github.io/mitesla/sw.js';
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.24-pre-delivery-v2'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+vm.createContext(context);vm.runInContext(src('sw.js'),context);
+test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
+test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
+test('version pins match',()=>assert(src('app.js').includes(context.CACHE_VERSION)));
+(async()=>{let completed;handlers.activate({waitUntil:p=>completed=p});await completed;assert.deepEqual(deleted,['mitesla-estatica-old']);console.log('PASS actual activation preserves neighboring caches');count++;
+const input={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,distance:250,reserve:20,annualKm:15000,petrolConsumption:6,petrolPrice:1.6}};
+for(let i=0;i<1000;i++)p.calculate(input);
+const t=performance.now();for(let i=0;i<100000;i++)p.calculate(input);
+console.log(JSON.stringify({checks:count,benchmark:{iterations:100000,elapsedMs:Math.round((performance.now()-t)*100)/100,scope:'pure calculation, Node only; not browser'}}));
+})().catch(e=>{console.error(e);process.exitCode=1});

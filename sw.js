@@ -4,7 +4,7 @@
  * en cada despliegue con cambios de assets. Vincula el nombre de la caché a la
  * versión real de la app en vez de dejar un 'mitesla-v1' eterno (punto 21).
  */
-var CACHE_VERSION = '2026.10.09-polish-no-car';
+var CACHE_VERSION = '2026.12.24-pre-delivery-v2';
 var CACHE_ESTATICA = 'mitesla-estatica-' + CACHE_VERSION;
 
 /* App shell mínimo: solo lo verdaderamente estático. datos.json (si existiera) y
@@ -12,6 +12,10 @@ var CACHE_ESTATICA = 'mitesla-estatica-' + CACHE_VERSION;
 var APP_SHELL = [
   './',
   './index.html',
+  './app.js',
+  './pre-delivery.js',
+  './vendor/leaflet/leaflet.js',
+  './vendor/leaflet/leaflet.css',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -30,10 +34,9 @@ self.addEventListener('install', function(e){
 self.addEventListener('activate', function(e){
   e.waitUntil(
     caches.keys().then(function(claves){
-      // Se eliminan TODAS las cachés de versiones anteriores, no solo si no coincide el nombre exacto:
-      // así nunca queda una caché obsoleta eternamente (punto 21).
+      // Cache Storage es compartido por origen: solo limpiar versiones de Mi Tesla.
       return Promise.all(claves.map(function(k){
-        return k === CACHE_ESTATICA ? null : caches.delete(k);
+        return k !== CACHE_ESTATICA && k.indexOf('mitesla-estatica-') === 0 ? caches.delete(k) : null;
       }));
     }).then(function(){ return self.clients.claim(); })
   );
@@ -58,7 +61,8 @@ function esApi(url){
     (!esAssetEstatico(url) && url.pathname !== shellBase && url.pathname !== shellBase+'index.html');
 }
 function esAssetEstatico(url){
-  return url.origin === self.location.origin && /\.(png|jpg|jpeg|svg|webp|ico|css|js|webmanifest|woff2?)$/i.test(url.pathname);
+  var shellBase = new URL('./', self.location.href || self.location.origin+'/sw.js').pathname;
+  return url.origin === self.location.origin && url.pathname.indexOf(shellBase) === 0 && /\.(png|jpg|jpeg|svg|webp|ico|css|js|webmanifest|woff2?)$/i.test(url.pathname);
 }
 
 self.addEventListener('fetch', function(e){
@@ -71,22 +75,17 @@ self.addEventListener('fetch', function(e){
   //    no cachearlas indiscriminadamente, no guardar datos privados en Cache Storage").
   if(esApi(url)) return; // se deja pasar sin intervenir: comportamiento normal del navegador
 
-  // 2) Navegaciones (abrir/recargar la app): network-first con fallback offline al shell.
-  //    Punto 20: "solo navigations reciben fallback HTML".
-  if(esNavegacion(request)){
-    e.respondWith(
-      fetch(request).then(function(r){
-        if(r && r.ok){
-          var copia = r.clone();
-          caches.open(CACHE_ESTATICA).then(function(c){ c.put('./index.html', copia); });
-        }
-        return r;
-      }).catch(function(){
-        return caches.match('./index.html').then(function(m){
-          return m || new Response('<h1>Sin conexión</h1><p>Mi Tesla no se pudo cargar y no hay copia local disponible todavía.</p>', { headers:{'Content-Type':'text/html; charset=utf-8'}, status:503 });
+  // 2) Shell versionado: HTML y JS corresponden a la misma instalación del SW.
+  // El navegador comprueba nuevas versiones de sw.js y la UI pide activar la nueva.
+  var shellBase = new URL('./', self.location.href).pathname;
+  if(esNavegacion(request) && (url.pathname === shellBase || url.pathname === shellBase+'index.html')){
+    e.respondWith(caches.open(CACHE_ESTATICA).then(function(c){
+      return c.match('./index.html').then(function(m){
+        return m || fetch(request).catch(function(){
+          return new Response('Sin conexión: Mi Tesla no dispone de copia local.', {headers:{'Content-Type':'text/plain; charset=utf-8'},status:503});
         });
-      })
-    );
+      });
+    }));
     return;
   }
 
@@ -97,6 +96,7 @@ self.addEventListener('fetch', function(e){
     e.respondWith(
       caches.open(CACHE_ESTATICA).then(function(c){
         return c.match(request).then(function(cacheado){
+          if(cacheado && APP_SHELL.some(function(p){ return new URL(p, self.location.href).href === url.href; })) return cacheado;
           var redFetch = fetch(request).then(function(r){
             if(r && r.ok) c.put(request, r.clone()); // solo se cachean respuestas correctas
             return r;
@@ -121,7 +121,7 @@ self.addEventListener('notificationclick', function(e){
   e.waitUntil(
     self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(function(lista){
       for(var i=0;i<lista.length;i++){
-        if('focus' in lista[i]){
+        if('focus' in lista[i] && lista[i].url && new URL(lista[i].url).pathname.indexOf(new URL('./', self.location.href).pathname) === 0){
           if(seccion) lista[i].postMessage({ tipo:'ABRIR_SECCION', seccion:seccion });
           return lista[i].focus();
         }
