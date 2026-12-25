@@ -582,6 +582,26 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     <div class="form-grid pd-grid"><label>Capacidad útil supuesta (kWh)<input type="number" inputmode="decimal" min="1" max="150" step=".1" data-pd-input="capacity" placeholder="Sin dato"></label><label>Consumo supuesto (kWh/100 km)<input type="number" inputmode="decimal" min="5" max="60" step=".1" data-pd-input="consumption" placeholder="Sin dato"></label><label>SOC inicial (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="start" placeholder="Sin dato"></label><label>SOC objetivo (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="target" placeholder="Sin dato"></label><label>Eficiencia de carga (%)<input type="number" inputmode="decimal" min="50" max="100" step="1" data-pd-input="efficiency" placeholder="Sin dato"></label><label>Potencia media de red (kW)<input type="number" inputmode="decimal" min="0.1" max="350" step=".1" data-pd-input="power" placeholder="Sin dato"></label><label>Tarifa casa (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="homeRate" placeholder="Sin dato"></label><label>Tarifa pública (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="publicRate" placeholder="Sin dato"></label></div>
     <p id="pd-charge-note" role="status"></p><dl class="pd-results"><div><dt>Autonomía teórica (km)</dt><dd data-pd-result="range">—</dd></div><div><dt>Energía de batería (kWh)</dt><dd data-pd-result="batteryEnergy">—</dd></div><div><dt>Energía de red (kWh)</dt><dd data-pd-result="gridEnergy">—</dd></div><div><dt>Tiempo teórico (h)</dt><dd data-pd-result="hours">—</dd></div><div><dt>Casa (€)</dt><dd data-pd-result="homeCost">—</dd></div><div><dt>Carga pública (€)</dt><dd data-pd-result="publicCost">—</dd></div></dl>
     <p>No incluye curvas de carga, temperatura, viento, elevación ni consumos auxiliares. Se aplica la misma eficiencia supuesta a ambas tarifas.</p>
+    <h3>Ventana de carga doméstica</h3>
+    <p>Estima si la recarga cabe en el tiempo disponible y compara el coste energético por franjas. No programa ni controla el cargador.</p>
+    <div class="form-grid pd-grid">
+      <label>Horas totales disponibles<input type="number" inputmode="decimal" min="0" max="48" step=".1" data-pd-input="homeHours" placeholder="Sin dato"></label>
+      <label>Horas de tarifa reducida dentro de ese tiempo<input type="number" inputmode="decimal" min="0" max="48" step=".1" data-pd-input="cheapHours" placeholder="Sin dato"></label>
+      <label>Tarifa reducida (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="cheapRate" placeholder="Sin dato"></label>
+    </div>
+    <dl class="pd-results">
+      <div><dt>Energía de red requerida (kWh)</dt><dd data-pd-home="required">—</dd></div>
+      <div><dt>Energía alcanzable (kWh de red)</dt><dd data-pd-home="delivered">—</dd></div>
+      <div><dt>Energía pendiente (kWh de red)</dt><dd data-pd-home="remaining">—</dd></div>
+      <div><dt>Tiempo de carga (h)</dt><dd data-pd-home="hours">—</dd></div>
+      <div><dt>SOC teórico al terminar (%)</dt><dd data-pd-home="projectedSoc">—</dd></div>
+      <div><dt>Energía en franja reducida (kWh)</dt><dd data-pd-home="cheapEnergy">—</dd></div>
+      <div><dt>Energía en franja normal (kWh)</dt><dd data-pd-home="otherEnergy">—</dd></div>
+      <div><dt>Coste energético alcanzable (€)</dt><dd data-pd-home="cost">—</dd></div>
+      <div><dt>Diferencia frente a tarifa normal (€)</dt><dd data-pd-home="saving">—</dd></div>
+    </dl>
+    <p id="pd-home-note" role="status"></p>
+    <p>Usa la potencia media de red y tarifa casa anteriores. Prioriza matemáticamente la franja más económica; no asigna horas concretas ni comprueba límites de la instalación.</p>
     <h3>Plan de viaje</h3><div class="form-grid pd-grid"><label>Distancia del viaje (km)<input type="number" inputmode="decimal" min="0" max="3000" step="1" data-pd-input="distance" placeholder="Sin dato"></label><label>Reserva al llegar (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="reserve" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Energía del viaje (kWh)</dt><dd data-pd-result="tripEnergy">—</dd></div><div><dt>SOC teórico al llegar (%)</dt><dd data-pd-result="projectedSoc">—</dd></div><div><dt>Energía adicional para reserva (kWh)</dt><dd data-pd-result="extraEnergy">—</dd></div></dl><p id="pd-trip-note" role="status"></p>
     <h3>Viaje con margen y paradas</h3>
     <p>Simula condiciones de mayor consumo (frío, viento, velocidad o desnivel). Mantiene la reserva en cada parada y al llegar, siempre en hipótesis.</p>
@@ -605,6 +625,23 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     <p>No consulta mapas, tráfico ni estaciones. No incluye tiempos de espera, desvíos, sesiones de carga ni límites reales del vehículo. El coste usa la eficiencia y la tarifa pública introducidas más arriba.</p>
     <h3>Presupuesto anual</h3><div class="form-grid pd-grid"><label>Kilómetros al año<input type="number" inputmode="decimal" min="0" max="100000" step="1" data-pd-input="annualKm" placeholder="Sin dato"></label><label>Porcentaje de energía en carga pública (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="publicShare" placeholder="Sin dato"></label><label>Consumo gasolina (l/100 km)<input type="number" inputmode="decimal" min="0" max="30" step=".1" data-pd-input="petrolConsumption" placeholder="Sin dato"></label><label>Gasolina (€/l)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="petrolPrice" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Electricidad anual en casa (€)</dt><dd data-pd-result="annualEV">—</dd></div><div><dt>Gasolina anual (€)</dt><dd data-pd-result="annualPetrol">—</dd></div><div><dt>Diferencia gasolina − carga en casa (€)</dt><dd data-pd-result="annualDifference">—</dd></div><div><dt>Electricidad anual con reparto de carga (€)</dt><dd data-pd-result="annualMixed">—</dd></div><div><dt>Diferencia gasolina − carga mixta (€)</dt><dd data-pd-result="annualMixedDifference">—</dd></div></dl>
     <p>Solo energía; usa las tarifas introducidas y una eficiencia común. Excluye cuotas, seguro, mantenimiento, impuestos, depreciación y financiación.</p>
+    <h3>Comparar cuota de recarga pública</h3>
+    <p>Introduce las condiciones que te ofrezcan. No contrata servicios ni obtiene tarifas actuales.</p>
+    <div class="form-grid pd-grid">
+      <label>Energía pública mensual facturada (kWh, opcional)<input type="number" inputmode="decimal" min="0" max="10000" step=".1" data-pd-input="publicMonthlyKwh" placeholder="Usar presupuesto anual"></label>
+      <label>Tarifa con cuota (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="memberRate" placeholder="Sin dato"></label>
+      <label>Cuota mensual (€)<input type="number" inputmode="decimal" min="0" max="500" step=".01" data-pd-input="membershipFee" placeholder="Sin dato"></label>
+    </div>
+    <dl class="pd-results">
+      <div><dt>Energía pública mensual usada (kWh)</dt><dd data-pd-subscription="monthlyEnergy">—</dd></div>
+      <div><dt>Umbral de igualdad (kWh/mes)</dt><dd data-pd-subscription="breakEven">—</dd></div>
+      <div><dt>Coste mensual sin cuota (€)</dt><dd data-pd-subscription="standard">—</dd></div>
+      <div><dt>Coste mensual con cuota (€)</dt><dd data-pd-subscription="member">—</dd></div>
+      <div><dt>Diferencia a favor de cuota (€/mes)</dt><dd data-pd-subscription="difference">—</dd></div>
+      <div><dt>Diferencia anual si se repite el mes (€)</dt><dd data-pd-subscription="annualDifference">—</dd></div>
+    </dl>
+    <p id="pd-subscription-note" role="status"></p>
+    <p>Compara con la tarifa pública normal anterior. Excluye descuentos temporales, penalizaciones, impuestos no incluidos en la tarifa, permanencia y cargos por minuto o sesión.</p>
     <button type="button" class="btn-secundario" id="pd-export">Exportar planificación local</button>
     <div class="form-grid" style="margin-top:12px">
       <label>Recuperar planificación exportada<input id="pd-import-file" type="file" accept=".json,application/json"></label>

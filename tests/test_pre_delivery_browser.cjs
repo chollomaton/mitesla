@@ -35,6 +35,15 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       }
       assert.equal(await page.locator('[data-pd-route="stops"]').textContent(),'1');
       assert.match(await page.locator('#pd-route-note').textContent(),/Mínimo teórico/);
+      for(const [k,v] of Object.entries({start:20,homeHours:4,cheapHours:2,cheapRate:.1,publicMonthlyKwh:80,memberRate:.3,membershipFee:5})){
+        const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
+      }
+      assert.equal(await page.locator('[data-pd-home="projectedSoc"]').textContent(),'68');
+      assert.equal(await page.locator('[data-pd-home="cost"]').textContent(),'6');
+      assert.match(await page.locator('#pd-home-note').textContent(),/no cabe/);
+      assert.equal(await page.locator('[data-pd-subscription="difference"]').textContent(),'3');
+      assert.match(await page.locator('#pd-subscription-note').textContent(),/menor coste/);
+
 
       await page.locator('[data-pd-check="docs"]').check();
       assert.match(await page.locator('#pd-progress').textContent(),/^1 de 7/);

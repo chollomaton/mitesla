@@ -11,7 +11,9 @@
     capacity:[1,150], consumption:[5,60], start:[0,100], target:[0,100],
     efficiency:[50,100], power:[0.1,350], homeRate:[0,5], publicRate:[0,5],
     distance:[0,3000], reserve:[0,100], routeMargin:[0,100], routeCeiling:[0,100], dcBatteryPower:[1,350], annualKm:[0,100000], publicShare:[0,100],
-    petrolConsumption:[0,30], petrolPrice:[0,5]
+    petrolConsumption:[0,30], petrolPrice:[0,5],
+    homeHours:[0,48], cheapHours:[0,48], cheapRate:[0,5],
+    publicMonthlyKwh:[0,10000], memberRate:[0,5], membershipFee:[0,500]
   });
   const TASKS = Object.freeze([
     ['docs','Revisar documentación y fecha de entrega'],
@@ -129,6 +131,55 @@
     }
     return o;
   }
+  // Idealized constant-power time budget. Inputs describe availability, not clock times or device control.
+  function homeWindow(raw) {
+    const v = clean(raw).inputs;
+    const has = (...keys) => keys.every(k => owns(v,k));
+    if (!has('capacity','start','target','efficiency','power','homeHours','cheapHours')) return {status:'incomplete'};
+    if (v.target < v.start) return {status:'targetInvalid'};
+    if (v.cheapHours > v.homeHours) return {status:'hoursInvalid'};
+    const required = v.capacity*(v.target-v.start)/100/(v.efficiency/100);
+    const delivered = Math.min(required,v.homeHours*v.power);
+    const out = {status:positive(required-delivered) === 0 ? 'fits' : 'shortfall',
+      required,delivered,remaining:positive(required-delivered),hours:delivered/v.power,
+      projectedSoc:Math.min(v.target,v.start+delivered*(v.efficiency/100)/v.capacity*100)};
+    const cheapCapacity = v.cheapHours*v.power, otherCapacity = (v.homeHours-v.cheapHours)*v.power;
+    // Unknown rates must not be silently treated as free. A zero-energy plan is free.
+    if (delivered === 0) {
+      out.cheapEnergy = 0; out.otherEnergy = 0; out.cost = 0;
+      if (has('homeRate')) out.saving = 0;
+      return out;
+    }
+    if ((cheapCapacity > 0 && !has('cheapRate')) || (otherCapacity > 0 && !has('homeRate'))) return out;
+    const cheapFirst = otherCapacity === 0 || (cheapCapacity > 0 && v.cheapRate <= v.homeRate);
+    out.cheapEnergy = cheapFirst ? Math.min(delivered,cheapCapacity) : Math.max(0,delivered-otherCapacity);
+    out.otherEnergy = delivered-out.cheapEnergy;
+    out.cost = (out.cheapEnergy === 0 ? 0 : out.cheapEnergy*v.cheapRate) + (out.otherEnergy === 0 ? 0 : out.otherEnergy*v.homeRate);
+    if (has('homeRate')) out.saving = delivered*v.homeRate-out.cost;
+    return out;
+  }
+  // Compare two energy-only public tariffs. No provider data, purchases or recurring requests.
+  function subscriptionScenario(raw) {
+    const v = clean(raw).inputs;
+    const has = (...keys) => keys.every(k => owns(v,k));
+    const out = {status:'incomplete'};
+    if (has('publicMonthlyKwh')) {
+      out.monthlyEnergy = v.publicMonthlyKwh; out.source = 'manual';
+    } else if (has('annualKm','consumption','efficiency','publicShare')) {
+      out.monthlyEnergy = v.annualKm*v.consumption/100/(v.efficiency/100)*(v.publicShare/100)/12;
+      out.source = 'annual';
+    }
+    if (!has('publicRate','memberRate','membershipFee')) return out;
+    const discount = v.publicRate-v.memberRate;
+    if (discount > 0 && Number.isFinite(v.membershipFee/discount)) out.breakEven = v.membershipFee/discount;
+    if (!owns(out,'monthlyEnergy')) return out;
+    out.standard = out.monthlyEnergy*v.publicRate;
+    out.member = out.monthlyEnergy*v.memberRate+v.membershipFee;
+    out.difference = out.standard-out.member;
+    out.annualDifference = out.difference*12;
+    out.status = Math.abs(out.difference) < 1e-9 ? 'equal' : out.difference > 0 ? 'memberLower' : 'standardLower';
+    return out;
+  }
   function mount(doc, win) {
     const panel = doc.getElementById('pre-delivery');
     if (!panel) return;
@@ -224,6 +275,33 @@
         stopsNeeded:'Mínimo teórico de paradas. No indica ubicación ni disponibilidad de cargadores.'
       };
       doc.getElementById('pd-route-note').textContent = routeMessages[route.status];
+      const home = homeWindow(state);
+      const tariff = subscriptionScenario(state);
+      for (const [selector,result] of [['[data-pd-home]',home],['[data-pd-subscription]',tariff]]) {
+        const attr = selector === '[data-pd-home]' ? 'pdHome' : 'pdSubscription';
+        for (const el of panel.querySelectorAll(selector)) {
+          const value = result[el.dataset[attr]];
+          el.textContent = typeof value === 'number' ? fmt.format(value) : '—';
+        }
+      }
+      const homeMessages = {
+        incomplete:'Completa capacidad, SOC, eficiencia, potencia de red y horas disponibles.',
+        targetInvalid:'El SOC objetivo no puede ser inferior al inicial.',
+        hoursInvalid:'Las horas de tarifa reducida no pueden superar el tiempo disponible.',
+        fits:'El objetivo cabe en este escenario teórico.',
+        shortfall:'El objetivo no cabe en las horas disponibles. El coste mostrado, si se conoce, corresponde solo a la energía alcanzable.'
+      };
+      doc.getElementById('pd-home-note').textContent = homeMessages[home.status] +
+        ((home.status === 'fits' || home.status === 'shortfall') && !owns(home,'cost') ? ' Introduce las tarifas de las franjas disponibles para estimar el coste.' : '');
+      const tariffMessages = {
+        incomplete:'Completa las tarifas, la cuota mensual y la energía pública real o estimada.',
+        equal:'Ambas opciones tienen el mismo coste energético mensual en este escenario.',
+        memberLower:'La opción con cuota tiene menor coste en este escenario.',
+        standardLower:'La opción sin cuota tiene menor coste en este escenario.'
+      };
+      doc.getElementById('pd-subscription-note').textContent = tariffMessages[tariff.status] +
+        (tariff.source === 'manual' ? ' Energía mensual introducida manualmente.' : tariff.source === 'annual' ? ' Energía mensual calculada a partir del presupuesto anual y el porcentaje de carga pública.' : '') +
+        (!owns(tariff,'breakEven') && owns(state.inputs,'memberRate') && owns(state.inputs,'publicRate') && state.inputs.memberRate >= state.inputs.publicRate ? ' Sin descuento por kWh no hay umbral de recuperación de cuota.' : '');
       doc.getElementById('pd-charge-note').textContent = owns(state.inputs,'start') && owns(state.inputs,'target') && state.inputs.target < state.inputs.start ? 'El SOC objetivo debe ser igual o mayor que el inicial.' : '';
     }
     function update(fn) {
@@ -258,5 +336,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,mount});
 });
