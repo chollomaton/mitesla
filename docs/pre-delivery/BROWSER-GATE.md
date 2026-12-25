@@ -1,0 +1,16 @@
+# Pre-delivery — gate de navegador real
+
+## Vía GitHub Actions (solo rama de desarrollo)
+
+Se propone un job limitado a `pre-delivery-v2` en un ejecutor estándar `ubuntu-latest` del repositorio público `chollomaton/mitesla`. El repositorio se verificó como público el 25/12/2026. La [documentación de facturación](https://docs.github.com/en/actions/concepts/billing-and-usage) indica que el cómputo en ejecutores estándar de repositorios públicos es gratuito. El job además comprueba que la visibilidad siga siendo pública antes de ejecutarse. Sin ejecutores grandes, artefactos, caché remota, secretos, publicación, Pages ni operaciones Cloudflare/Tesla. Permisos del token de Actions solo contents:read; checkout sin persistir credenciales. Límite 20 minutos, cancelación de ejecuciones anteriores al entrar otro commit.
+
+1. Instalar dependencias bloqueadas con `npm ci --ignore-scripts` y Chromium compatible con Playwright desde el paquete local. La descarga de dependencias es la única fase que requiere red externa, no ejecuta la app.
+2. Cada prueba se ejecuta en un espacio de red Linux nuevo, con solo loopback y sin rutas externas. La app solo puede acceder al servidor local sintético. Se verifica el aislamiento antes de ejecutar; si `unshare`/sudo no están disponibles el paso falla sin lanzar pruebas. La ejecución vuelve al usuario no root y limpia variables de CI. Esta barrera complementa el filtro Playwright; no depende de la interceptación de peticiones del Service Worker.
+3. Harness específico (móvil 390×844 y escritorio 1440×900, importación/exportación, persistencia, referencia, comparación, offline, no overflow/error inesperado) y regresión completa en Chromium; backup local y contrato simulado. No confundir un job skipped, en cola o fallido con una certificación. Revisar la evidencia de cada paso del commit exacto.
+4. No mezclar ni publicar si falla cualquier paso. El job no tiene pasos de deploy ni permisos de escritura al repositorio.
+
+## Pendiente físico
+
+- Safari en el iPhone del propietario: instalar/abrir PWA, recarga y actualización, datos locales de planificación, acceso sin token del coche; usar pruebas sintéticas con un perfil separado si es posible.
+- Navegador del Tesla, aparcado: legibilidad, navegación, tamaño de controles, ausencia de acciones de conducción y estado sin vehículo. No activar conexión hasta autorización futura.
+- Vehículo: mantener el flujo de `docs/NO-CAR-READINESS.md` como pendiente. No ejecutar OAuth, lectura del coche ni comandos en Pre-delivery. Verificar de forma explícita las unidades y procedencia de lecturas reales cuando se autorice. La ficha de contraste manual no es un diagnóstico.

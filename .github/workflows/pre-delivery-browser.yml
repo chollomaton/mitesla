@@ -1,0 +1,38 @@
+name: Pre-delivery isolated browser gate
+on:
+  push:
+    branches: [pre-delivery-v2]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pre-delivery-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-validation:
+    # Standard public-repository runner only; no paid larger runner and no main deployment.
+    if: github.repository == 'chollomaton/mitesla' && github.ref == 'refs/heads/pre-delivery-v2' && github.event.repository.visibility == 'public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked dependencies and Chromium
+        id: install
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Real browser, temporary profile and synthetic local origin
+        run: bash tools/pre-delivery/run-isolated-linux.sh browser
+      - name: Full regression, isolated from external network
+        if: always() && steps.install.outcome == 'success'
+        run: bash tools/pre-delivery/run-isolated-linux.sh regression
+      - name: Backup contract tests, local only
+        if: always() && steps.install.outcome == 'success'
+        run: |
+          bash tools/pre-delivery/run-isolated-linux.sh backup
+          bash tools/pre-delivery/run-isolated-linux.sh backup-contract
