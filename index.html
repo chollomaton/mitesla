@@ -520,6 +520,11 @@ body[data-presentation="coche"] .banda-flotante{bottom:calc(120px + env(safe-are
 }
 
 /* Pre-delivery: isolated, responsive, accessible planning. */
+#no-car-welcome .pd-actions{margin-top:12px}
+#no-car-welcome .pd-actions button{margin-top:0}
+body[data-presentation="coche"] #pd-open-planner{display:none}
+#pd-summary{scroll-margin-top:16px}
+#pd-progress-bar{display:block;width:100%;height:12px;accent-color:var(--ok);margin:8px 0 16px}
 .pd-panel summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;display:list-item;padding:10px 0}
 .pd-panel h3{margin:22px 0 12px}
 .pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
@@ -580,18 +585,19 @@ body[data-presentation="coche"] .banda-flotante{bottom:calc(120px + env(safe-are
   <section id="no-car-welcome" class="polish-note" aria-labelledby="no-car-title">
     <h2 id="no-car-title">Todo preparado para tu Tesla</h2>
     <p>Sin vehículo vinculado. Puedes organizar tus preferencias y consultar tu historial guardado. La batería, la autonomía y la ubicación aparecerán cuando conectes tu vehículo.</p>
-    <button type="button" class="btn-secundario" data-goto="ajustes">Preparar Mi Tesla</button>
+    <div class="pd-actions"><button type="button" class="btn-primario" id="pd-open-planner" aria-controls="pre-delivery">Planificar la entrega</button><button type="button" class="btn-secundario" data-goto="ajustes">Ajustes de Mi Tesla</button></div>
     <p>La conexión con Tesla se habilitará cuando tengas el coche. Tu sesión de Mi Tesla es independiente.</p>
   </section>
 
   <details id="pre-delivery" class="polish-note pd-panel">
-    <summary>Planificar la entrega y el uso de mi Tesla</summary>
+    <summary id="pd-summary">Planificar la entrega y el uso de mi Tesla</summary>
     <p>Model Y Premium · Dual Motor AWD · gris oscuro · Crossflow 19″ · interior gris zen</p>
     <p>Solo planificación local. Los valores son hipótesis, no lecturas ni recomendaciones del vehículo. No se mezclan con viajes, cargas o estadísticas reales.</p>
     <p id="pd-status" role="status">Los cambios se guardan en este navegador, no en la nube.</p>
     <details class="pd-section" id="pd-section-delivery" open><summary>Entrega</summary>
     <h3>Preparativos de entrega</h3>
     <p id="pd-progress" role="status">0 de 11 preparativos</p>
+    <progress id="pd-progress-bar" max="11" value="0" aria-label="Preparativos completados"></progress>
     <div class="pd-checks"><label><input type="checkbox" data-pd-check="docs"> Documentación y fecha de entrega</label><label><input type="checkbox" data-pd-check="insurance"> Seguro y fecha de alta</label><label><input type="checkbox" data-pd-check="charge"> Instalación y tarifa doméstica</label><label><input type="checkbox" data-pd-check="inspect"> Carrocería, interior, llantas y accesorios</label><label><input type="checkbox" data-pd-check="keys"> Llaves y acceso</label><label><input type="checkbox" data-pd-check="privacy"> Permisos y privacidad</label><label><input type="checkbox" data-pd-check="physical"> Comprobar iPhone y pantalla Tesla (aparcado)</label></div>
     </details>
     <details class="pd-section" id="pd-section-charge"><summary>Autonomía y carga</summary>

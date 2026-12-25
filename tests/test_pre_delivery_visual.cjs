@@ -1,0 +1,71 @@
+'use strict';
+// Synthetic fixture only, no real profile, no actual Tesla/API connectivity.
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+const {lanzarChromium,urlIndexHtml}=require('./helpers/browser');
+const sizes=[['small',320,640],['mobile',390,844],['tablet',768,1024],['desktop',1440,900],['tesla',1920,1080]];
+const fixture={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4},checks:{docs:true,insurance:true,charge:true}};
+function emitCapture(name,buffer){
+  const b64=buffer.toString('base64');
+  console.log('VISUAL_CAPTURE '+JSON.stringify({name,bytes:buffer.length,sha256:crypto.createHash('sha256').update(buffer).digest('hex'),chunks:Math.ceil(b64.length/3000)}));
+  for(let i=0;i<b64.length;i+=3000)console.log('VISUAL_CHUNK '+name+' '+(i/3000)+' '+b64.slice(i,i+3000));
+}
+(async()=>{
+  const browser=await lanzarChromium();
+  try{
+    for(const [name,width,height] of sizes)for(const scheme of ['light','dark']){
+      const ctx=await browser.newContext({viewport:{width,height},colorScheme:scheme,reducedMotion:'reduce'});
+      const page=await ctx.newPage();const errors=[];const network=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.route(/^https?:/,r=>{network.push(r.request().url());return r.abort()});
+      await page.addInitScript(plan=>{if(location.protocol==='file:'&&!localStorage.getItem('mitesla-pre-delivery-v1'))localStorage.setItem('mitesla-pre-delivery-v1',JSON.stringify(plan));},fixture);
+      await page.goto(urlIndexHtml());
+      if(name==='tesla'){
+        await page.evaluate(()=>mostrar('ajustes'));await page.selectOption('#presentation-mode','coche');await page.reload();
+        assert(!(await page.locator('#pd-open-planner').isVisible()));assert(!(await page.locator('#pre-delivery').isVisible()));
+        assert(await page.locator('.nav-coche').isVisible());
+        await page.locator('.nav-coche button[data-vista="dashboard"]').click();
+        const sizes=await page.locator('.nav-coche button').evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().height));assert(sizes.every(h=>h>=64));
+      }else{
+        const open=page.locator('#pd-open-planner');await open.focus();await open.press('Enter');
+        assert(await page.locator('#pre-delivery').evaluate(e=>e.open));
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'pd-summary');
+        assert.equal(await page.locator('#pd-progress-bar').evaluate(e=>e.value),3);
+        assert.equal(await page.locator('#pd-progress-bar').evaluate(e=>e.max),11);
+        const focus=await page.locator('#pd-summary').evaluate(e=>getComputedStyle(e).outlineStyle);assert.notEqual(focus,'none');
+        for(const section of ['delivery','charge','travel','budget','maintenance','battery','compare','files']){
+          const el=page.locator('#pd-section-'+section);
+          if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();
+          const failures=await el.evaluate(e=>[...e.querySelectorAll('input:not([type=checkbox]),button,summary')].filter(x=>x.getClientRects().length&&x.getBoundingClientRect().height<43.5).map(x=>x.id||x.dataset.pdInput||x.tagName));
+          assert.deepEqual(failures,[],name+' '+scheme+' '+section+' touch controls');
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+scheme+' '+section+' overflow');
+          if(section==='charge')assert.equal(await page.locator('[data-pd-result=range]').textContent(),'500');
+          await el.locator(':scope > summary').click();
+        }
+        // Contrast of the actual computed foreground and nearest opaque background of the planner copy.
+        const contrast=await page.locator('#pd-status').evaluate(el=>{
+          const parse=s=>s.match(/[\d.]+/g).map(Number);
+          const lum=rgb=>rgb.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+          const fg=parse(getComputedStyle(el).color);let node=el,bg;
+          while(node){const v=parse(getComputedStyle(node).backgroundColor);if(v.length===3||v[3]===1){bg=v;break;}node=node.parentElement;}
+          const a=lum(fg),b=lum(bg||[255,255,255]);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        });
+        assert(contrast>=4.5,name+' '+scheme+' contrast '+contrast);
+        // Compact review capture, with only synthetic assumptions. No cookies, tokens or history.
+        await page.locator('#pd-section-charge > summary').click();
+        await page.locator('#pd-section-charge').evaluate(e=>e.scrollIntoView({block:'start'}));
+        console.log('VISUAL_CONTRAST '+name+' '+scheme+' '+contrast.toFixed(2));
+      }
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+scheme+' overflow');
+      assert.deepEqual(errors,[]);assert(!network.some(u=>/oauth|vehicles|vehicle_data|command|\/vehiculo/i.test(u)));
+      if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark')||(name==='tesla'&&scheme==='light')){
+        // Small bounded JPEGs logged to the already-existing job log, no artifact storage.
+        const buffer=await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'});
+        assert(buffer.length<180000,'capture unexpectedly large');
+        emitCapture(name+'-'+scheme,buffer);
+      }
+      console.log('VISUAL_PASS '+name+' '+scheme+' '+width+'x'+height);
+      await ctx.close();
+    }
+  }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exit(1)});

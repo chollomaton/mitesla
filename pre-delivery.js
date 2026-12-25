@@ -321,6 +321,15 @@
   function mount(doc, win) {
     const panel = doc.getElementById('pre-delivery');
     if (!panel) return;
+    const shortcut = doc.getElementById('pd-open-planner');
+    shortcut.addEventListener('click',() => {
+      // The control is not offered in the simplified vehicle presentation.
+      if (doc.body?.dataset.presentation === 'coche') return;
+      panel.open = true;
+      const summary = doc.getElementById('pd-summary');
+      summary.focus({preventScroll:true});
+      summary.scrollIntoView({block:'start',behavior:'auto'});
+    });
     let state, readable = true;
     const status = doc.getElementById('pd-status');
     function read() {
@@ -398,7 +407,10 @@
       for (const el of checks) { el.checked = !!state.checks[el.dataset.pdCheck]; el.disabled = !readable; }
       fileInput.disabled = !readable;
       doc.getElementById('pd-export').disabled = !readable;
-      doc.getElementById('pd-progress').textContent = Object.keys(state.checks).length + ' de ' + TASKS.length + ' preparativos';
+      const completed = Object.keys(state.checks).length;
+      doc.getElementById('pd-progress').textContent = completed + ' de ' + TASKS.length + ' preparativos';
+      const progress = doc.getElementById('pd-progress-bar');
+      progress.max = TASKS.length; progress.value = completed;
       const out = calculate(state);
       for (const el of panel.querySelectorAll('[data-pd-result]')) {
         const key = el.dataset.pdResult;

@@ -12,7 +12,8 @@
     "test:backup:remote-contract": "python3 -m unittest discover -s tools/backup -p test_remote.py -v",
     "test:telemetry": "node tests/test_telemetry_integrity.mjs",
     "test:pre-delivery": "node tests/test_pre_delivery.cjs",
-    "test:pre-delivery:browser": "node tests/test_pre_delivery_browser.cjs"
+    "test:pre-delivery:browser": "node tests/test_pre_delivery_browser.cjs",
+    "test:pre-delivery:visual": "node tests/test_pre_delivery_visual.cjs"
   },
   "devDependencies": {
     "playwright": "1.56.0"

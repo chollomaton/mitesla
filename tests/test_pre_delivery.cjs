@@ -81,7 +81,7 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.7'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.8'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
@@ -92,7 +92,7 @@ test('static cache is a closed manifest and rejects unknown assets or query stri
 test('version pins match',()=>assert(src('app.js').includes(context.CACHE_VERSION)));
 function mockMount(initial){
   const events={},store=new Map([[p.KEY,initial],[ 'mitesla-datos','synthetic sentinel']]),elements=new Map();let writes=0,failWrite=false;
-  function element(id){if(!elements.has(id)){const e={hidden:false,textContent:'',value:'',files:[], listeners:{},addEventListener(k,f){this.listeners[k]=f;}};elements.set(id,e)}return elements.get(id);}
+  function element(id){if(!elements.has(id)){const e={hidden:false,textContent:'',value:'',files:[], listeners:{},focus(){this.focused=true},scrollIntoView(){this.scrolled=true},addEventListener(k,f){this.listeners[k]=f;}};elements.set(id,e)}return elements.get(id);}
   const input=element('capacity');input.dataset={pdInput:'capacity'};
   const panel=element('pre-delivery');panel.querySelectorAll=selector=>selector==='[data-pd-input]'?[input]:[];
   const doc={getElementById:element};
@@ -102,6 +102,10 @@ function mockMount(initial){
 }
 const initial=JSON.stringify({version:1,inputs:{capacity:75},checks:{docs:true}});
 const imported=JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',version:1,inputs:{capacity:80,publicShare:0},checks:{}});
+test('planner shortcut opens and focuses summary without writes; progress matches checklist',()=>{
+  const m=mockMount(initial);m.act('pd-open-planner');assert.equal(m.element('pre-delivery').open,true);
+  assert(m.element('pd-summary').focused);assert(m.element('pd-summary').scrolled);assert.equal(m.element('pd-progress-bar').value,1);assert.equal(m.element('pd-progress-bar').max,11);assert.equal(m.writes(),0);
+});
 test('reference save and removal preserve current plan and other storage',()=>{const m=mockMount(initial);m.act('pd-reference-save');let plan=JSON.parse(m.store.get(p.KEY));assert.deepEqual(plan.reference,{capacity:75});assert.deepEqual(plan.checks,{docs:true});plan.inputs.capacity=80;m.store.set(p.KEY,JSON.stringify(plan));m.events.storage({key:p.KEY});assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,75);m.act('pd-reference-save');assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,80);m.act('pd-reference-remove');plan=JSON.parse(m.store.get(p.KEY));assert.equal(plan.reference,undefined);assert.equal(plan.inputs.capacity,80);assert.equal(m.store.get('mitesla-datos'),'synthetic sentinel');});
 test('reference save uses latest confirmed values and fails safely on quota',()=>{const m=mockMount(initial);m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));m.act('pd-reference-save');assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,77);const before=m.store.get(p.KEY);m.fail();m.act('pd-reference-remove');assert.equal(m.store.get(p.KEY),before);});
 test('focused draft survives an unrelated storage event and merges into latest plan',()=>{

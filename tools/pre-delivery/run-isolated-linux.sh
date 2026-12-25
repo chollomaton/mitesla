@@ -4,6 +4,7 @@
 set -euo pipefail
 case "${1:-}" in
   browser) args=(run test:pre-delivery:browser);;
+  visual) args=(run test:pre-delivery:visual);;
   regression) args=(test);;
   backup) args=(run test:backup);;
   backup-contract) args=(run test:backup:remote-contract);;

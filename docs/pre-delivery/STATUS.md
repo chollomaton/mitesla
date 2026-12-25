@@ -90,3 +90,8 @@
 
 ## Resultado de certificación 2.7
 **LOCAL_AND_ISOLATED_BROWSER_CERTIFIED**, no publicación. CI commit 392d3e2a7fd810b0ad157f8bf627b84f95672287, run 51786307849 SUCCESS: 53/53 scripts, 2/2 viewports específicos, backup 19/19 y contrato remoto simulado 12/12. Bridge puro y recuperación 32/32 PASS local. Main remoto verificado sin cambio. No se ha revisado una captura de pantalla físicamente ni se ha probado Safari iOS o navegador Tesla real. Informe consolidado en RELEASE-GATE.md.
+
+## 25/12/2026 — candidato 2.8
+- Acceso directo al planificador desde el inicio sin vehículo, con foco de teclado y desplazamiento a su título; oculto en la vista simplificada del coche. Indicador nativo del progreso de los 11 preparativos, sin datos de negocio.
+- Harness de revisión visual: 320/390/768/1440/1920 px, claro y oscuro; inputs y controles táctiles, contraste del estado de planificación, foco, overflow por sección, modo coche sin planificador. Tres capturas JPEG sintéticas limitadas y fragmentadas en el log de CI, sin artefactos remotos, almacenamiento real ni credenciales. Pendiente ejecución y revisión visual.
+- 80/80 comprobaciones locales PASS; 16 pins, nueve comparaciones de migración/backup y 28/28 seguridad PASS; sintaxis y rutas protegidas sin diferencias. Versionado de app/SW coordinado. Aún no se traslada la certificación 2.7 al candidato.
