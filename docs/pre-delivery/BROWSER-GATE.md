@@ -39,3 +39,6 @@ Run [51786307849](https://github.com/chollomaton/mitesla/actions/runs/5178630784
 
 ### 2.10: control de recuperación y exportación
 - Candidato 9f9733ef9242c5756174687843fa0febe3d2918c, run 51841402667 SUCCESS. 53/53 regresiones, 10/10 visual, 10/10 diagnóstico, 2/2 funcional; backup 19/19, contrato simulado 12/12. Importación idéntica no escribe, cambios exactos, exportación relee almacenamiento. Inicio 539/529 ms (móvil/escritorio), offline 528/547 ms, p95 sintético DOM y layout 4,4/3,3 ms. Cinco JPEG sintéticos reconstruidos con SHA-256 verificado, incluida vista previa móvil. No iPhone ni Tesla físicos.
+
+### 2.11: resumen y rutina
+- Candidato 4b17dfb9a5915f80c2f6942df631d55f622ad471, run 51850206161 SUCCESS. 53/53 regresiones, 10/10 visual, 10/10 diagnóstico, 2/2 funcional; backup 19/19, contrato simulado 12/12. Teclado, navegación directa, cálculo de km, confirmación y conservación del presupuesto manual hasta aplicar, importación/exportación y offline reales en Chromium. Inicio móvil/escritorio 539/495 ms, offline 493/486 ms, p95 sintético 3,4/3,0 ms (30 muestras; no INP). Siete capturas de fixtures, SHA-256 verificado; inspección del resumen móvil y escritorio oscuro. 5.000 casos generativos adicionales locales (semilla y propiedades en JSON de evidencia).

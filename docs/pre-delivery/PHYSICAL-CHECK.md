@@ -9,6 +9,7 @@ Solo después de tener una versión candidata accesible con los assets verificad
 4. Si la PWA está instalada, comprobar apertura desde pantalla de inicio y que la versión corresponde a la candidata. iOS puede conservar un icono anterior; no desinstalar una PWA con datos sin una copia verificada y autorización.
 5. Con la app ya abierta e instalada, desconectar la red temporalmente y comprobar que se recupera la pantalla guardada sin errores ni datos nuevos. Restaurar red al acabar.
 6. Comprobar Ajustes → Tu pantalla, botones y contraste; repetir en oscuro y con tamaño de texto ampliado.
+7. Con planificación sintética, abrir los cuatro accesos del resumen y verificar que el teclado/foco llega al apartado. En Costes, probar una semana de 200 km durante 48 semanas y 12 viajes adicionales de 900 km completos: 20.400 km/año. El presupuesto anterior debe seguir intacto hasta pulsar el botón de aplicación. Exportar y restaurar el archivo de prueba; comprobar que no se modifica ningún historial.
 
 ## Navegador Tesla (siempre aparcado)
 1. Abrir la URL de la versión candidata; no vincular vehículo ni iniciar OAuth.

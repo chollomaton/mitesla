@@ -54,3 +54,6 @@ El listado literal original de las 15 áreas no estaba disponible. Se reconstruy
 
 ## Candidato actualizado 2.10 — 25/12/2026
 **LOCAL_AND_ISOLATED_BROWSER_CERTIFIED**, commit 9f9733ef9242c5756174687843fa0febe3d2918c, tree a7441dbd5828173f56a9af07224286e48ecf7cc8. Run 51841402667 SUCCESS, 90 comprobaciones locales, 53/53 scripts, 10/10 visual, 10/10 diagnóstico, 2/2 navegador, backup 19/19, contrato simulado 12/12. Previsualización exacta de sustitución, cancelación de importación stale y exportación confirmada certificadas. Persistencia sigue local; no garantiza una transacción global multi-tab. Main remoto comprobado en 9c5762a. No publicado.
+
+## Candidato actualizado 2.11 — 25/12/2026
+**LOCAL_AND_ISOLATED_BROWSER_CERTIFIED**, commit 4b17dfb9a5915f80c2f6942df631d55f622ad471, tree 9e0718a74cd389ce2bf909eae60ef336838dc70f. Run 51850206161 SUCCESS, 97 comprobaciones locales, 5.000 escenarios generativos de rutina, 53/53 scripts, 10/10 visual, 10/10 diagnóstico, 2/2 navegador, 28 seguridad, backup 19/19, contrato simulado 12/12. Candidata activa únicamente en rama independiente. Resumen y rutina no consultan el coche ni convierten hipótesis en datos reales. Dos capturas sintéticas revisadas y guardadas en evidence/v2.11. El informe y las capturas no modifican el runtime certificado. Pendientes físicos y gate de publicación se mantienen.
