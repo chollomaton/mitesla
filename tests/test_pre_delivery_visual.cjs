@@ -24,7 +24,12 @@ function emitCapture(name,buffer){
       if(name==='mobile'&&scheme==='light')emitCapture('mobile-start',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
 
       if(name==='tesla'){
-        await page.evaluate(()=>mostrar('ajustes'));await page.selectOption('#presentation-mode','coche');await page.reload();
+        await page.evaluate(()=>mostrar('ajustes'));await page.selectOption('#presentation-mode','coche');
+        await page.waitForFunction(()=>document.body.dataset.presentation==='coche'&&localStorage.getItem('mitesla-presentation')==='coche');
+        assert.equal(await page.locator('#pd-open-planner').evaluate(e=>e.hidden),true);
+        await page.reload();
+        await page.waitForFunction(()=>document.body.dataset.presentation==='coche'&&localStorage.getItem('mitesla-presentation')==='coche');
+        await page.locator('#pd-open-planner').waitFor({state:'hidden'});
         assert(!(await page.locator('#pd-open-planner').isVisible()));assert(!(await page.locator('#pre-delivery').isVisible()));
         assert(await page.locator('.nav-coche').isVisible());
         await page.locator('.nav-coche button[data-vista="dashboard"]').click();
@@ -89,6 +94,13 @@ function emitCapture(name,buffer){
       assert(!JSON.stringify(data).includes('capacity'));
       assert.deepEqual(errors,[]);
       console.log('DEVICE_CHECK_PASS '+name+' '+scheme);
+      if(name==='tesla'){
+        await page.selectOption('#presentation-mode','auto');
+        await page.waitForFunction(()=>document.body.dataset.presentation==='auto'&&localStorage.getItem('mitesla-presentation')==='auto');
+        await page.evaluate(()=>mostrar('dashboard'));assert(await page.locator('#pd-open-planner').isVisible());
+        await page.reload();assert.equal(await page.evaluate(()=>document.body.dataset.presentation),'auto');
+      }
+
       console.log('VISUAL_PASS '+name+' '+scheme+' '+width+'x'+height);
       await ctx.close();
     }

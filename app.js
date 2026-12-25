@@ -771,7 +771,7 @@ function confirmarAccion(titulo, texto, onConfirmar, textoBoton, seguro){
 }
 
 /* ---------- Versión de la app instalada (para saber si está al día) ---------- */
-var APP_VERSION = '2026.12.25-pre-delivery-v2.9.1';
+var APP_VERSION = '2026.12.25-pre-delivery-v2.9.2';
 
 /* ---------- Modelo de datos (semilla + localStorage) ---------- */
 var SCHEMA_VERSION = 2;
@@ -7525,6 +7525,9 @@ window.addEventListener('online', function(){
   function aplicar(modo){
     document.body.dataset.presentation=modo==='coche'?'coche':'auto';
     selector.value=document.body.dataset.presentation;
+    var plannerShortcut=document.getElementById('pd-open-planner');
+    if(plannerShortcut) plannerShortcut.hidden=selector.value==='coche';
+
     window.dispatchEvent(new Event('resize'));
   }
   var modo='auto';try{modo=localStorage.getItem('mitesla-presentation')||'auto';}catch(e){}

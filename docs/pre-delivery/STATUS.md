@@ -105,3 +105,8 @@
 - CI de 2.8 SUCCESS, run 51839485365, 53/53 regresión, diez combinaciones visuales PASS, browser específico 2/2, backup 19/19 y contrato simulado 12/12. Se recuperaron los tres JPEG del log, se verificaron sus SHA256 y se inspeccionaron. La revisión manual detectó título parcialmente tapado por la barra sticky, aviso offline encima de resultados y rayo invertido en el logotipo lateral. No se ocultaron estos defectos tras los PASS.
 - Corrección: margen de desplazamiento de secciones y encabezado; un único aviso offline en flujo normal, distingue planificación local de operaciones online; logo lateral idéntico al de la cabecera. Pruebas geométricas explícitas y nueva captura de inicio móvil. No se modifica la lógica de sincronización, backend o vehículo.
 - 83/83 comprobaciones locales PASS. 2.9 y 2.9.1 se acreditan de forma independiente.
+
+## 25/12/2026 — checkpoint 2.9.2
+- 2.9.1: regresión 53/53, browser funcional 2/2, backup 19/19 y contrato simulado 12/12 PASS (run 51840085065). Visual 8/10 antes de detenerse: la primera recarga Tesla no ocultó el acceso al planificador. No se certifica 2.9.1.
+- 2.9.2 oculta explícitamente ese acceso en modo coche (atributo hidden y CSS) y comprueba la presentación persistida antes/después de recargar, además de volver a modo automático.
+- 83/83 comprobaciones locales PASS, sintaxis y diff PASS, archivos protegidos sin cambios. Certificación del candidato en navegador pendiente.
