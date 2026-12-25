@@ -16,7 +16,9 @@
     publicMonthlyKwh:[0,10000], memberRate:[0,5], membershipFee:[0,500],
     insuranceAnnual:[0,20000], taxAnnual:[0,10000], maintenanceAnnual:[0,20000],
     parkingAnnual:[0,30000], otherAnnual:[0,30000], tireSetCost:[0,10000], tireLifeKm:[1,200000],
-    chargerSetup:[0,50000], deliveryExtras:[0,50000]
+    chargerSetup:[0,50000], deliveryExtras:[0,50000],
+    retentionPct:[0,100], consumptionVariation:[0,80],
+    sampleKm:[0,3000], sampleDriveKwh:[0,2000], sampleGridKwh:[0,2000], sampleStoredKwh:[0,2000]
   });
   const TASKS = Object.freeze([
     ['docs','Revisar documentación y fecha de entrega'],
@@ -224,18 +226,82 @@
     }
     return o;
   }
+  // Capacity retention is a user-selected what-if, not state of health or a degradation forecast.
+  // No age, mileage, chemistry, model capacity or charging curve is inferred.
+  function batterySensitivity(raw) {
+    const v = clean(raw).inputs;
+    const o = {};
+    if (owns(v,'capacity') && owns(v,'retentionPct')) {
+      o.retainedCapacity = v.capacity*v.retentionPct/100;
+      o.capacityLoss = v.capacity-o.retainedCapacity;
+    }
+    if (owns(v,'consumption')) {
+      o.centralConsumption = v.consumption;
+      const base = calculate({version:1,inputs:v});
+      if (owns(base,'annualMixed')) o.centralEnergyCost = base.annualMixed;
+      if (owns(o,'retainedCapacity')) {
+        o.centralRange = o.retainedCapacity/v.consumption*100;
+        o.rangeLoss = (v.capacity-o.retainedCapacity)/v.consumption*100;
+        if (owns(v,'start') && owns(v,'reserve')) o.reserveRange = o.centralRange*Math.max(0,v.start-v.reserve)/100;
+      }
+      if (owns(v,'consumptionVariation')) {
+        const variation = v.consumptionVariation/100;
+        o.lowConsumption = v.consumption*(1-variation);
+        o.highConsumption = v.consumption*(1+variation);
+        if (owns(o,'retainedCapacity')) {
+          o.lowConsumptionRange = o.retainedCapacity/o.lowConsumption*100;
+          o.highConsumptionRange = o.retainedCapacity/o.highConsumption*100;
+        }
+        if (owns(o,'centralEnergyCost')) {
+          o.lowEnergyCost = o.centralEnergyCost*(1-variation);
+          o.highEnergyCost = o.centralEnergyCost*(1+variation);
+        }
+      }
+    }
+    return o;
+  }
+  // Manual arithmetic only. Trip and charge readings come from two separate matching measurement intervals.
+  function energyWorksheet(raw) {
+    const v = clean(raw).inputs;
+    const o = {driveStatus:'incomplete',chargeStatus:'incomplete'};
+    if (owns(v,'sampleKm') && owns(v,'sampleDriveKwh')) {
+      if (v.sampleKm === 0) o.driveStatus = 'zeroDistance';
+      else {
+        const consumption = v.sampleDriveKwh/v.sampleKm*100;
+        if (!Number.isFinite(consumption)) o.driveStatus = 'unusable';
+        else {
+          o.driveStatus = 'calculated';
+          o.driveConsumption = consumption;
+          if (owns(v,'consumption')) o.driveDelta = consumption-v.consumption;
+        }
+      }
+    }
+    if (owns(v,'sampleGridKwh') && owns(v,'sampleStoredKwh')) {
+      if (v.sampleStoredKwh > v.sampleGridKwh) o.chargeStatus = 'inconsistent';
+      else if (v.sampleGridKwh === 0) o.chargeStatus = 'zeroGrid';
+      else {
+        o.chargeStatus = 'calculated';
+        o.chargeEfficiency = v.sampleStoredKwh/v.sampleGridKwh*100;
+        o.chargeLoss = v.sampleGridKwh-v.sampleStoredKwh;
+        if (owns(v,'efficiency')) o.efficiencyDelta = o.chargeEfficiency-v.efficiency;
+      }
+    }
+    return o;
+  }
   const COMPARISON = Object.freeze([
     ['range','Autonomía teórica (km)'],['gridEnergy','Energía de recarga (kWh red)'],
     ['hours','Tiempo de recarga (h)'],['homeCost','Recarga doméstica (€)'],
     ['routeEnergy','Energía de viaje con margen (kWh)'],['stops','Paradas mínimas en ruta'],
     ['routeCost','Recarga energética en ruta (€)'],['annualMixed','Energía anual mixta (€)'],
     ['annualTotal','Presupuesto anual de uso (€)'],['perKm','Coste de uso (€/km)'],
-    ['firstYear','Primer año de uso + gastos iniciales (€)']
+    ['firstYear','Primer año de uso + gastos iniciales (€)'],
+    ['retainedCapacity','Capacidad útil hipotética (kWh)'],['centralRange','Autonomía con capacidad hipotética (km)'],
+    ['highConsumptionRange','Autonomía con consumo alto (km)'],['highEnergyCost','Energía anual con consumo alto (€)']
   ]);
   function comparisonMetrics(inputs) {
     const plan = {version:1,inputs};
     const a = calculate(plan), r = routeScenario(plan), b = ownershipBudget(plan);
-    const metrics = {...a,routeEnergy:r.energy,stops:r.stops,routeCost:r.publicChargeCost,...b};
+    const metrics = {...a,routeEnergy:r.energy,stops:r.stops,routeCost:r.publicChargeCost,...b,...batterySensitivity(plan)};
     return Object.fromEntries(COMPARISON.filter(([k])=>Number.isFinite(metrics[k])).map(([k])=>[k,metrics[k]]));
   }
   function compareScenarios(raw) {
@@ -382,6 +448,17 @@
       doc.getElementById('pd-budget-note').textContent = budget.status === 'complete'
         ? 'Presupuesto anual completo según tus supuestos. ' + (owns(budget,'firstYear') ? 'El primer año incluye instalación y extras.' : 'Completa instalación y extras para estimar el primer año.')
         : 'Completa el presupuesto energético mixto, los gastos fijos y la previsión de neumáticos. Introduce 0 solo para gastos que no correspondan.';
+      const sensitivity = batterySensitivity(state), worksheet = energyWorksheet(state);
+      for (const [selector,result,attr] of [['[data-pd-battery]',sensitivity,'pdBattery'],['[data-pd-worksheet]',worksheet,'pdWorksheet']]) {
+        for (const el of panel.querySelectorAll(selector)) {
+          const value = result[el.dataset[attr]];
+          el.textContent = Number.isFinite(value) ? fmt.format(value) : '—';
+        }
+      }
+      const driveMessages = {incomplete:'Introduce distancia y energía de batería del mismo trayecto.',zeroDistance:'Con distancia cero no hay consumo por kilómetro.',unusable:'La combinación no permite un cálculo finito. Revisa las unidades.',calculated:'Contraste aritmético del trayecto introducido, no diagnóstico.'};
+      const chargeMessages = {incomplete:'Introduce energía de red y energía almacenada de la misma sesión de carga.',zeroGrid:'Con energía de red cero no hay eficiencia calculable.',inconsistent:'La energía almacenada supera la de red. Revisa unidades, intervalos y fuentes antes de interpretar el dato.',calculated:'Contraste aritmético de la sesión introducida, no diagnóstico.'};
+      doc.getElementById('pd-drive-note').textContent = driveMessages[worksheet.driveStatus];
+      doc.getElementById('pd-meter-note').textContent = chargeMessages[worksheet.chargeStatus];
       const rows = new Map(compareScenarios(state).map(row=>[row.key,row]));
       for (const el of panel.querySelectorAll('[data-pd-compare]')) {
         const [key,column] = el.dataset.pdCompare.split(':');
@@ -441,5 +518,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,COMPARISON,compareScenarios,comparisonReport,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,mount});
 });

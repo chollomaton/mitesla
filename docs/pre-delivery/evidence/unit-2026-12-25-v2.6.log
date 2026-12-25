@@ -1,0 +1,75 @@
+PASS missing data remains unknown
+PASS charge energy, grid losses, power and cost
+PASS zero is not missing
+PASS trip reserve and negative theoretical SOC
+PASS trip exact reserve
+PASS zero distance, SOC and reserve
+PASS inverted SOC invalid for charge
+PASS annual energy includes grid losses
+PASS validation rejects null, false, NaN, infinite, negative, oversized, whitespace and unlisted keys
+PASS export/state allowlist excludes secrets and foreign fields
+PASS unknown version rejected
+PASS mixed annual tariff: 25% public and exact comparison
+PASS mixed annual tariff endpoints require only the selected source
+PASS export/import round trip and zero preservation
+PASS strict import rejects foreign files, extra fields, invalid values and future versions
+PASS 455 km hypothetical route with margin, battery energy, stops and cost
+PASS long distance requires multiple theoretical stops
+PASS exact energy boundary has no false extra stop
+PASS start below reserve requires predeparture energy, never on-route stops
+PASS ceiling must exceed reserve only when extra energy is required
+PASS missing margin is not silently treated as a measured value
+PASS free charging and zero distance preserved
+PASS 1000 deterministic route envelopes satisfy energy balance and minimality
+PASS input and output route bindings exist
+PASS home window allocates cheaper hours then normal hours
+PASS home window shortfall costs only reachable energy
+PASS home allocation avoids nominal cheap tariff when normal rate lower
+PASS impossible time or SOC combinations rejected
+PASS home scenario preserves free and zero availability, unknown rates stay unknown
+PASS subscription exact break even and monthly difference
+PASS subscription no savings when tariff not discounted
+PASS subscription derives monthly grid kWh only from complete annual assumptions
+PASS subscription free fee tariff and missing assumptions kept distinct
+PASS new scenario fields survive strict export/import without altering old states
+PASS 1000 deterministic window and subscription energy/cost scenarios
+PASS home and subscription output DOM bindings complete
+PASS ownership budget separates recurring, initial and per-km costs
+PASS missing or invalid recurring amounts never create a complete budget
+PASS one-off unknown preserves recurring calculation; zero initial costs explicit
+PASS ownership zero km does not divide by zero; zero tire cost does not require life
+PASS no hidden subscription or purchase amount included in annual budget
+PASS budget arithmetic 1000 deterministic scenarios
+PASS new budget and maintenance values round trip strictly
+PASS budget result bindings cover all outputs
+PASS scenario reference and current are independent and missing metrics stay missing
+PASS comparison preserves zero and does not invent a reference
+PASS reference round trip preserves baseline and blocks unauthorized fields
+PASS comparison report uses fixed labels, numeric values and no secrets
+PASS comparison row bindings and eight disclosure groups are complete
+PASS capacity retention and three consumption scenarios remain independent
+PASS zero retained capacity and zero variation are explicit hypotheses
+PASS unknown retention, variation, tariff and reserve remain unknown
+PASS central energy cost remains available without variation and independent of retained capacity
+PASS 1000 deterministic sensitivity scenarios preserve range and energy ordering
+PASS manual worksheet uses separate trip and charge intervals and differences
+PASS manual worksheet rejects zero denominators and inconsistent energy without inventing results
+PASS zero manual energy and absent baseline are handled independently
+PASS battery and worksheet allowlists round-trip; measurements never enter annual or historical outputs
+PASS battery comparison and worksheet bindings match computed outputs
+PASS DOM bindings cover complete field and checklist list
+PASS module never calls the network, canonical API or credential storage
+PASS PWA shell includes all critical scripts and no private data
+PASS cache scope excludes neighboring app assets and API
+PASS version pins match
+PASS reference save and removal preserve current plan and other storage
+PASS reference save uses latest confirmed values and fails safely on quota
+PASS preview and cancel do not write
+PASS apply replaces only local planning
+PASS stale import refuses concurrent edit
+PASS quota failure preserves previous plan
+PASS malformed stored plan is protected
+PASS invalid import refuses writes
+PASS actual activation preserves neighboring caches
+{"comparisonBenchmark":{"iterations":10000,"elapsedMs":1044.98,"scope":"Node only; two scenario comparison"}}
+{"checks":73,"benchmark":{"iterations":100000,"elapsedMs":6719.22,"scope":"calculate + route + home + subscription + ownership + battery + worksheet, Node only; not browser"}}

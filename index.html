@@ -695,6 +695,41 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     </div>
     <p>Preparativos personales, no instrucciones de mantenimiento ni recordatorios oficiales del vehículo.</p>
     </details>
+    <details class="pd-section" id="pd-section-battery"><summary>Batería y contraste energético</summary>
+      <h3>Sensibilidad de capacidad y consumo</h3>
+      <p>Usa la capacidad útil y el consumo de referencia de «Autonomía y carga». Elige una capacidad conservada hipotética y una variación simétrica del consumo. No estima la salud, degradación real ni vida útil de la batería.</p>
+      <div class="form-grid pd-grid">
+        <label>Capacidad útil conservada supuesta (%)<input type="number" inputmode="decimal" min="0" max="100" step=".1" data-pd-input="retentionPct" placeholder="Sin dato"></label>
+        <label>Variación de consumo ± (%)<input type="number" inputmode="decimal" min="0" max="80" step=".1" data-pd-input="consumptionVariation" placeholder="Sin dato"></label>
+      </div>
+      <dl class="pd-results">
+        <div><dt>Capacidad útil hipotética (kWh)</dt><dd data-pd-battery="retainedCapacity">—</dd></div>
+        <div><dt>Capacidad perdida hipotética (kWh)</dt><dd data-pd-battery="capacityLoss">—</dd></div>
+        <div><dt>Pérdida de autonomía al consumo central (km)</dt><dd data-pd-battery="rangeLoss">—</dd></div>
+        <div><dt>Distancia central entre SOC inicial y reserva (km)</dt><dd data-pd-battery="reserveRange">—</dd></div>
+      </dl>
+      <table class="pd-comparison"><caption>Escenarios teóricos con la misma capacidad hipotética</caption><thead><tr><th scope="col">Estimación</th><th scope="col">Consumo bajo</th><th scope="col">Central</th><th scope="col">Consumo alto</th></tr></thead><tbody>
+        <tr><th scope="row">kWh/100 km</th><td data-pd-battery="lowConsumption">—</td><td data-pd-battery="centralConsumption">—</td><td data-pd-battery="highConsumption">—</td></tr>
+        <tr><th scope="row">Autonomía completa (km)</th><td data-pd-battery="lowConsumptionRange">—</td><td data-pd-battery="centralRange">—</td><td data-pd-battery="highConsumptionRange">—</td></tr>
+        <tr><th scope="row">Energía anual (€)</th><td data-pd-battery="lowEnergyCost">—</td><td data-pd-battery="centralEnergyCost">—</td><td data-pd-battery="highEnergyCost">—</td></tr>
+      </tbody></table>
+      <p>El coste energético anual usa el reparto y tarifas normales del presupuesto, no depende de la capacidad a igual consumo. Sin efectos de temperatura, curva de carga, desgaste ni condiciones de conducción. No sustituye una medida del vehículo.</p>
+      <h3>Ficha de contraste manual</h3>
+      <p>Prepara una prueba de trayecto y otra de recarga. Introduce solo valores hipotéticos o lecturas anotadas por ti para intervalos equivalentes. No conecta el coche ni modifica tus historiales.</p>
+      <div class="form-grid pd-grid">
+        <label>Distancia del trayecto (km)<input type="number" inputmode="decimal" min="0" max="3000" step=".1" data-pd-input="sampleKm" placeholder="Sin dato"></label>
+        <label>Energía de batería del mismo trayecto (kWh)<input type="number" inputmode="decimal" min="0" max="2000" step=".1" data-pd-input="sampleDriveKwh" placeholder="Sin dato"></label>
+      </div>
+      <dl class="pd-results"><div><dt>Consumo de la muestra (kWh/100 km)</dt><dd data-pd-worksheet="driveConsumption">—</dd></div><div><dt>Diferencia frente al consumo de referencia (kWh/100 km)</dt><dd data-pd-worksheet="driveDelta">—</dd></div></dl>
+      <p id="pd-drive-note" role="status"></p>
+      <div class="form-grid pd-grid">
+        <label>Energía de red en una sesión de carga (kWh)<input type="number" inputmode="decimal" min="0" max="2000" step=".1" data-pd-input="sampleGridKwh" placeholder="Sin dato"></label>
+        <label>Energía almacenada en batería en la misma sesión (kWh)<input type="number" inputmode="decimal" min="0" max="2000" step=".1" data-pd-input="sampleStoredKwh" placeholder="Sin dato"></label>
+      </div>
+      <dl class="pd-results"><div><dt>Relación energía almacenada/red (%)</dt><dd data-pd-worksheet="chargeEfficiency">—</dd></div><div><dt>Diferencia no almacenada (kWh)</dt><dd data-pd-worksheet="chargeLoss">—</dd></div><div><dt>Diferencia respecto a eficiencia supuesta (puntos porcentuales)</dt><dd data-pd-worksheet="efficiencyDelta">—</dd></div></dl>
+      <p id="pd-meter-note" role="status"></p>
+      <p>Sin alarmas, umbrales de avería ni estimación de salud. La energía de red y la almacenada deben corresponder a la misma sesión; las diferencias pueden incluir consumos auxiliares y errores de medida.</p>
+    </details>
     <details class="pd-section" id="pd-section-compare"><summary>Comparar escenarios</summary>
       <p id="pd-compare-note" role="status"></p>
       <div class="pd-actions"><button type="button" class="btn-secundario" id="pd-reference-save">Guardar escenario actual como referencia</button><button type="button" class="btn-secundario" id="pd-reference-remove" disabled>Eliminar referencia</button></div>
@@ -710,6 +745,10 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
       <tr><th scope="row">Uso anual (€)</th><td data-pd-compare="annualTotal:reference">—</td><td data-pd-compare="annualTotal:current">—</td><td data-pd-compare="annualTotal:delta">—</td></tr>
       <tr><th scope="row">Uso (€/km)</th><td data-pd-compare="perKm:reference">—</td><td data-pd-compare="perKm:current">—</td><td data-pd-compare="perKm:delta">—</td></tr>
       <tr><th scope="row">Primer año + extras (€)</th><td data-pd-compare="firstYear:reference">—</td><td data-pd-compare="firstYear:current">—</td><td data-pd-compare="firstYear:delta">—</td></tr>
+      <tr><th scope="row">Capacidad hipotética (kWh)</th><td data-pd-compare="retainedCapacity:reference">—</td><td data-pd-compare="retainedCapacity:current">—</td><td data-pd-compare="retainedCapacity:delta">—</td></tr>
+      <tr><th scope="row">Autonomía ajustada (km)</th><td data-pd-compare="centralRange:reference">—</td><td data-pd-compare="centralRange:current">—</td><td data-pd-compare="centralRange:delta">—</td></tr>
+      <tr><th scope="row">Autonomía consumo alto (km)</th><td data-pd-compare="highConsumptionRange:reference">—</td><td data-pd-compare="highConsumptionRange:current">—</td><td data-pd-compare="highConsumptionRange:delta">—</td></tr>
+      <tr><th scope="row">Energía anual consumo alto (€)</th><td data-pd-compare="highEnergyCost:reference">—</td><td data-pd-compare="highEnergyCost:current">—</td><td data-pd-compare="highEnergyCost:delta">—</td></tr>
       </tbody></table>
       <button type="button" class="btn-secundario" id="pd-report" disabled>Exportar informe comparativo (.txt)</button>
     </details>
