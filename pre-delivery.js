@@ -86,6 +86,41 @@
     if(typeof text !== 'string' || text.length > MAX_IMPORT_BYTES) throw Error('Archivo demasiado grande.');
     return validatePlan(JSON.parse(text),true);
   }
+  // A full replacement preview compares normalized, validated plans, not file metadata.
+  // Undefined is deliberately distinct from an explicitly saved zero.
+  function planChanges(before, after) {
+    const old = validatePlan(before,false), next = validatePlan(after,false);
+    const rows = [];
+    for (const section of ['inputs','reference']) {
+      const a = old[section] || {}, b = next[section] || {};
+      for (const key of Object.keys(FIELDS)) {
+        if (a[key] !== b[key]) rows.push({section,key,before:a[key],after:b[key]});
+      }
+    }
+    for (const [key] of TASKS) {
+      const a = !!old.checks[key], b = !!next.checks[key];
+      if (a !== b) rows.push({section:'checks',key,before:a,after:b});
+    }
+    return rows;
+  }
+  function importPreviewText(rows, labels = {}) {
+    if (!rows.length) return 'El archivo coincide con la planificación guardada. No hay cambios que aplicar.';
+    const format = value => value === undefined ? 'Sin dato' : typeof value === 'boolean' ?
+      (value ? 'Completado' : 'Pendiente') : String(value).replace('.',',');
+    const groups = [['inputs','Escenario actual'],['reference','Referencia de comparación'],['checks','Preparativos']];
+    const lines = [rows.length+(rows.length===1?' cambio.':' cambios.')+' Revisa lo que se añadirá, modificará o eliminará.','Exporta primero la planificación actual si quieres conservar una copia.'];
+    for (const [section,title] of groups) {
+      const group = rows.filter(row=>row.section===section);
+      if (!group.length) continue;
+      lines.push('',title);
+      for (const row of group) {
+        const label = section==='checks' ? TASKS.find(task=>task[0]===row.key)[1] : labels[row.key] || row.key;
+        lines.push(label+': '+format(row.before)+' → '+format(row.after));
+      }
+    }
+    lines.push('','Solo se reemplaza la planificación local. Los datos del vehículo no se modifican.');
+    return lines.join('\n');
+  }
   // Idealized energy envelope, not routing: no location, charger availability, or charging curve.
   // Reserve applies at every stop and at the destination. Power is average INTO the battery.
   const positive = n => n > 1e-9 ? n : 0;
@@ -384,6 +419,7 @@
     const inputs = Array.from(panel.querySelectorAll('[data-pd-input]'));
     const checks = Array.from(panel.querySelectorAll('[data-pd-check]'));
     const editBaselines = new WeakMap();
+    const labels = Object.fromEntries(inputs.map(el=>[el.dataset.pdInput,el.closest?.('label')?.textContent.trim() || el.dataset.pdInput]));
     const fileInput = doc.getElementById('pd-import-file');
     const importPreview = doc.getElementById('pd-import-preview');
     const importApply = doc.getElementById('pd-import-apply');
@@ -398,6 +434,11 @@
       importCancel.hidden = true;
       fileInput.value = '';
     }
+    function invalidateImport(raw) {
+      if (!pending || raw === pending.baseline) return false;
+      clearImport();
+      return true;
+    }
     fileInput.addEventListener('change',async () => {
       const f = fileInput.files && fileInput.files[0];
       clearImport();
@@ -407,15 +448,21 @@
       try {
         if (f.size > MAX_IMPORT_BYTES) throw Error('Archivo demasiado grande.');
         const baseline = win.localStorage.getItem(KEY);
+        const previous = baseline === null ? clean(null) : validatePlan(JSON.parse(baseline),false);
         const plan = parseImport(await f.text());
         if (seq !== importGeneration) return;
-        pending = {plan,baseline};
-        importPreview.textContent = Object.keys(plan.inputs).length + ' valores y ' + Object.keys(plan.checks).length +
-          ' preparativos completados. ' + (plan.reference ? 'Incluye referencia de comparación. ' : 'Sin referencia de comparación. ') + 'Aplicar sustituye solo tu planificación local, no tus datos de Mi Tesla.';
+        if (win.localStorage.getItem(KEY) !== baseline) {
+          status.textContent = 'La planificación cambió durante la lectura del archivo. Selecciónalo de nuevo.';
+          clearImport();
+          return;
+        }
+        const changes = planChanges(previous,plan);
+        pending = changes.length ? {plan,baseline} : null;
+        importPreview.textContent = importPreviewText(changes,labels);
         importPreview.hidden = false;
-        importApply.hidden = false;
+        importApply.hidden = !changes.length;
         importCancel.hidden = false;
-        status.textContent = 'Archivo válido. Aún no se ha guardado.';
+        status.textContent = changes.length ? 'Archivo válido. Aún no se ha guardado.' : 'Archivo idéntico. No se realizará ninguna escritura.';
       } catch (_) {
         if (seq !== importGeneration) return;
         status.textContent = 'No se pudo importar: archivo de planificación inválido o ilegible.';
@@ -545,6 +592,7 @@
         }
         win.localStorage.setItem(KEY, JSON.stringify(latest));
         state = latest; status.textContent = 'Planificación guardada en este navegador.';
+        if (invalidateImport(JSON.stringify(latest))) status.textContent += ' La vista previa se ha cancelado; selecciona de nuevo el archivo.';
       } catch (_) {
         // A failed write must not show unconfirmed data.
         try { state = read(); } catch (_) { readable = false; }
@@ -580,6 +628,7 @@
       try {
         state = read(); readable = true; render(true);
         status.textContent = 'Planificación actualizada desde otra pestaña. Los cambios de un campo en edición se comprobarán antes de guardar.';
+        if (invalidateImport(win.localStorage.getItem(KEY))) status.textContent += ' La vista previa se ha cancelado; selecciona de nuevo el archivo.';
       } catch (_) {
         readable = false; clearImport(); render();
         status.textContent = 'Planificación local ilegible; no se sobrescribirá.';
@@ -607,16 +656,33 @@
       if(!checkedDevice)return;
       download(new Blob([JSON.stringify(checkedDevice,null,2)],{type:'application/json'}),'mi-tesla-comprobacion-pantalla.json');
     });
+    function confirmedForExport() {
+      if (!readable) return null;
+      try {
+        const raw = win.localStorage.getItem(KEY);
+        const latest = raw === null ? clean(null) : validatePlan(JSON.parse(raw),false);
+        if (invalidateImport(raw)) status.textContent = 'La planificación cambió: selecciona nuevamente el archivo para importarlo.';
+        state = latest;
+        render(true);
+        return latest;
+      } catch (_) {
+        readable = false; clearImport(); render();
+        status.textContent = 'No se puede exportar una planificación ilegible. No se han modificado los datos.';
+        return null;
+      }
+    }
     doc.getElementById('pd-report').addEventListener('click',() => {
-      if (!readable || !state.reference) return;
-      download(new Blob([comparisonReport(state)],{type:'text/plain;charset=utf-8'}),'mi-tesla-comparacion.txt');
+      const latest = confirmedForExport();
+      if (!latest || !latest.reference) return;
+      download(new Blob([comparisonReport(latest)],{type:'text/plain;charset=utf-8'}),'mi-tesla-comparacion.txt');
     });
     doc.getElementById('pd-export').addEventListener('click',() => {
-      if(!readable) { status.textContent = 'No se puede exportar una planificación ilegible.'; return; }
-      const blob = new Blob([JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...state},null,2)],{type:'application/json'});
+      const latest = confirmedForExport();
+      if (!latest) return;
+      const blob = new Blob([JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...latest},null,2)],{type:'application/json'});
       download(blob,'mi-tesla-planificacion.json');
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,planChanges,importPreviewText,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
 });

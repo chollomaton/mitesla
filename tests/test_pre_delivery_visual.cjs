@@ -48,6 +48,20 @@ function emitCapture(name,buffer){
           assert.deepEqual(failures,[],name+' '+scheme+' '+section+' touch controls');
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+scheme+' '+section+' overflow');
           if(section==='charge')assert.equal(await page.locator('[data-pd-result=range]').textContent(),'500');
+          if(section==='files'){
+            await page.locator('#pd-import-file').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',version:1,inputs:{capacity:80,homeRate:0},checks:{insurance:true},reference:{capacity:75,consumption:15}}))});
+            await page.locator('#pd-import-preview').waitFor({state:'visible'});
+            assert.match(await page.locator('#pd-import-preview').textContent(),/75 → 80/);
+            assert.match(await page.locator('#pd-import-preview').textContent(),/Referencia de comparación/);
+            assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'import preview overflow');
+            assert(await page.locator('#pd-import-apply').evaluate(e=>e.getBoundingClientRect().height>=44));
+            if(name==='mobile'&&scheme==='light'){
+              await page.locator('#pd-import-preview').evaluate(e=>e.scrollIntoView({block:'start'}));
+              emitCapture('mobile-import',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+            }
+            await page.locator('#pd-import-cancel').click();
+            assert(!(await page.locator('#pd-import-preview').isVisible()));
+          }
           await el.locator(':scope > summary').click();
         }
         // Contrast of the actual computed foreground and nearest opaque background of the planner copy.

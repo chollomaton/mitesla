@@ -82,6 +82,8 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       await page.locator('#pd-import-file').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,inputs:{...data.inputs,capacity:80}}))});
       await page.locator('#pd-import-preview').waitFor({state:'visible'});
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
+      assert.match(await page.locator('#pd-import-preview').textContent(),/1 cambio/);
+      assert.match(await page.locator('#pd-import-preview').textContent(),/75 → 80/);
       await page.locator('#pd-import-cancel').click();
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
       await page.locator('#pd-import-file').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,inputs:{...data.inputs,capacity:80}}))});
@@ -89,6 +91,16 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'80');
       await page.locator('[data-pd-input="capacity"]').fill('75');await page.locator('[data-pd-input="capacity"]').press('Tab');
       assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
+      await page.locator('#pd-import-file').setInputFiles({name:'same.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});
+      await page.locator('#pd-import-preview').waitFor({state:'visible'});
+      assert.match(await page.locator('#pd-import-preview').textContent(),/No hay cambios/);
+      assert(!(await page.locator('#pd-import-apply').isVisible()));
+      await page.locator('#pd-import-cancel').click();
+      // Same-document synthetic storage change simulates an interleaved update before storage event delivery.
+      await page.evaluate(()=>{const key='mitesla-pre-delivery-v1';const v=JSON.parse(localStorage.getItem(key));v.inputs.capacity=78;localStorage.setItem(key,JSON.stringify(v));});
+      const [fresh]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-export').click()]);
+      assert.equal(JSON.parse(await fs.readFile(await fresh.path(),'utf8')).inputs.capacity,78);
+      await page.locator('[data-pd-input="capacity"]').fill('75');await page.locator('[data-pd-input="capacity"]').press('Tab');
       // Actual storage events from a second page; no real user profile.
       const second=await ctx.newPage();await second.goto(base);await second.locator('#pre-delivery > summary').click();await second.locator('#pd-section-charge > summary').click();
       const capacity=page.locator('[data-pd-input="capacity"]');

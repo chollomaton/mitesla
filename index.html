@@ -519,7 +519,7 @@ body[data-presentation="coche"] .banda-flotante{bottom:calc(120px + env(safe-are
 #no-car-welcome .pd-actions{margin-top:12px}
 #no-car-welcome .pd-actions button{margin-top:0}
 body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{display:none!important}
-#pd-summary,.pd-panel .pd-section,.pd-panel .pd-section>summary{scroll-margin-top:calc(86px + env(safe-area-inset-top))}
+#pd-summary,#pd-import-preview,.pd-panel .pd-section,.pd-panel .pd-section>summary{scroll-margin-top:calc(86px + env(safe-area-inset-top))}
 #pd-progress-bar{display:block;width:100%;height:12px;accent-color:var(--ok);margin:8px 0 16px}
 .pd-panel summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;display:list-item;padding:10px 0}
 .pd-panel h3{margin:22px 0 12px}
@@ -529,6 +529,7 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
 .pd-checks input{width:24px;height:24px;flex-shrink:0;accent-color:var(--acc)}
 .pd-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:12px 0}
 .pd-results div{padding:12px;background:var(--sunk);border-radius:12px;min-width:0}
+.pd-import-review{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55;padding:12px;background:var(--sunk);border-radius:12px}
 .pd-results dt{font-size:.875rem;color:var(--txt2);overflow-wrap:anywhere}
 .pd-results dd{margin:4px 0 0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
  .pd-section{border-top:1px solid var(--line);padding:4px 0 12px}
@@ -763,7 +764,7 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     <div class="form-grid" style="margin-top:12px">
       <label>Recuperar planificación exportada<input id="pd-import-file" type="file" accept=".json,application/json"></label>
     </div>
-    <p id="pd-import-preview" role="status" hidden></p>
+    <p id="pd-import-preview" class="pd-import-review" role="status" hidden></p>
     <button type="button" class="btn-primario" id="pd-import-apply" hidden>Reemplazar planificación local</button>
     <button type="button" class="btn-secundario" id="pd-import-cancel" hidden>Cancelar importación</button>
     </details>

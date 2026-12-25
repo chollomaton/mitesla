@@ -81,7 +81,7 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.9.2'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.10'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
@@ -96,15 +96,26 @@ test('single non-overlay offline status and consistent red bolt branding',()=>{
   const logos=[...html.matchAll(/<svg class="logo-badge"[^>]*fill="#d92332"[^>]*>/g)];assert.equal(logos.length,2);
 });
 test('version pins match',()=>assert(src('app.js').includes(context.CACHE_VERSION)));
+test('import diff distinguishes zero, unset, reference and unchecked',()=>{
+  const a={version:1,inputs:{capacity:75,homeRate:0},reference:{capacity:70},checks:{docs:true}};
+  const b={version:1,inputs:{capacity:80,publicShare:0},checks:{insurance:true}};
+  const rows=p.planChanges(a,b);
+  assert.deepEqual(rows,[{section:'inputs',key:'capacity',before:75,after:80},{section:'inputs',key:'homeRate',before:0,after:undefined},{section:'inputs',key:'publicShare',before:undefined,after:0},{section:'reference',key:'capacity',before:70,after:undefined},{section:'checks',key:'docs',before:true,after:false},{section:'checks',key:'insurance',before:false,after:true}]);
+  const preview=p.importPreviewText(rows,{homeRate:'Tarifa casa'});
+  assert.match(preview,/Tarifa casa: 0 → Sin dato/);assert.match(preview,/publicShare: Sin dato → 0/);
+  assert.match(preview,/Referencia de comparación/);assert.match(preview,/Completado → Pendiente/);
+  assert.equal(p.planChanges(a,{...a,checks:{...a.checks,charge:false}}).length,0);
+  assert.throws(()=>p.planChanges(a,{...b,token:'never'}));
+});
 function mockMount(initial){
-  const events={},store=new Map([[p.KEY,initial],[ 'mitesla-datos','synthetic sentinel']]),elements=new Map();let writes=0,failWrite=false;
+  const events={},store=new Map([[p.KEY,initial],[ 'mitesla-datos','synthetic sentinel']]),elements=new Map();let writes=0,failWrite=false;const downloads=[];
   function element(id){if(!elements.has(id)){const e={hidden:false,textContent:'',value:'',files:[], listeners:{},focus(){this.focused=true},scrollIntoView(){this.scrolled=true},addEventListener(k,f){this.listeners[k]=f;}};elements.set(id,e)}return elements.get(id);}
   const input=element('capacity');input.dataset={pdInput:'capacity'};
   const panel=element('pre-delivery');panel.querySelectorAll=selector=>selector==='[data-pd-input]'?[input]:[];
-  const doc={getElementById:element};
-  const win={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>{if(failWrite)throw Error('quota');writes++;store.set(k,v)}},addEventListener:(k,f)=>events[k]=f};
+  const doc={getElementById:element,body:{dataset:{presentation:"auto"},appendChild(){}},createElement:()=>({click(){},remove(){}})};
+  const win={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>{if(failWrite)throw Error('quota');writes++;store.set(k,v)}},addEventListener:(k,f)=>events[k]=f,URL:{createObjectURL:blob=>{downloads.push(blob);return 'blob:fixture'},revokeObjectURL(){}},setTimeout:()=>{}};
   p.mount(doc,win);
-  return {element,store,events,writes:()=>writes,fail:()=>{failWrite=true},select:async text=>{const el=element('pd-import-file');el.files=[{size:text.length,text:async()=>text}];await el.listeners.change()},act:id=>element(id).listeners.click()};
+  return {element,store,events,downloads,writes:()=>writes,fail:()=>{failWrite=true},select:async text=>{const el=element('pd-import-file');el.files=[{size:text.length,text:async()=>text}];await el.listeners.change()},act:id=>element(id).listeners.click()};
 }
 const initial=JSON.stringify({version:1,inputs:{capacity:75},checks:{docs:true}});
 const imported=JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',version:1,inputs:{capacity:80,publicShare:0},checks:{}});
@@ -153,6 +164,13 @@ test('invalid external storage disables mutable controls and export; valid stora
 });
 async function importFlow(){
   let m=mockMount(initial);await m.select(imported);assert.equal(m.writes(),0);assert.equal(m.element('pd-import-apply').hidden,false);m.act('pd-import-cancel');assert.equal(m.writes(),0);assert.equal(m.store.get(p.KEY),initial);count++;console.log('PASS preview and cancel do not write');
+  m=mockMount(initial);await m.select(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...JSON.parse(initial)}));assert.match(m.element('pd-import-preview').textContent,/No hay cambios/);assert(m.element('pd-import-apply').hidden);m.act('pd-import-apply');assert.equal(m.writes(),0);count++;console.log('PASS identical import is a no-op');
+  m=mockMount(initial);await m.select(imported);assert.match(m.element('pd-import-preview').textContent,/capacity: 75 → 80/);assert.match(m.element('pd-import-preview').textContent,/publicShare: Sin dato → 0/);
+  m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));m.events.storage({key:p.KEY});assert(m.element('pd-import-apply').hidden);assert.match(m.element('pd-status').textContent,/vista previa se ha cancelado/);m.act('pd-import-apply');assert.equal(m.writes(),0);count++;console.log('PASS external revision cancels exact preview');
+  m=mockMount(initial);await m.select(imported);m.element('capacity').listeners.focus();m.element('capacity').value='77';m.element('capacity').listeners.change();assert(m.element('pd-import-apply').hidden);assert.equal(JSON.parse(m.store.get(p.KEY)).inputs.capacity,77);assert.equal(m.writes(),1);count++;console.log('PASS local edit cancels exact preview');
+  m=mockMount(initial);const file=m.element('pd-import-file');let release;file.files=[{size:imported.length,text:()=>new Promise(r=>release=r)}];const selection=file.listeners.change();m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));release(imported);await selection;assert(m.element('pd-import-apply').hidden);assert.match(m.element('pd-status').textContent,/cambió durante la lectura/);assert.equal(m.writes(),0);count++;console.log('PASS asynchronous preview refuses changed baseline');
+  m=mockMount(initial);m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},reference:{capacity:70,consumption:10},checks:{}}));m.act('pd-export');assert.equal(JSON.parse(await m.downloads[0].text()).inputs.capacity,77);m.act('pd-report');assert.match(await m.downloads[1].text(),/Referencia: 700/);assert.equal(m.writes(),0);count++;console.log('PASS downloads refresh confirmed state without writes');
+  m=mockMount(initial);m.store.set(p.KEY,'malformed');m.act('pd-export');assert.equal(m.downloads.length,0);assert(m.element('pd-export').disabled);assert.equal(m.store.get(p.KEY),'malformed');assert.equal(m.writes(),0);count++;console.log('PASS export refuses corrupt current storage');
   m=mockMount(initial);await m.select(imported);m.act('pd-import-apply');assert.equal(m.writes(),1);assert.equal(JSON.parse(m.store.get(p.KEY)).inputs.capacity,80);assert.equal(m.store.get('mitesla-datos'),'synthetic sentinel');count++;console.log('PASS apply replaces only local planning');
   m=mockMount(initial);await m.select(imported);m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));m.act('pd-import-apply');assert.equal(m.writes(),0);assert.equal(JSON.parse(m.store.get(p.KEY)).inputs.capacity,77);count++;console.log('PASS stale import refuses concurrent edit');
   m=mockMount(initial);await m.select(imported);m.fail();m.act('pd-import-apply');assert.equal(m.writes(),0);assert.equal(m.store.get(p.KEY),initial);count++;console.log('PASS quota failure preserves previous plan');

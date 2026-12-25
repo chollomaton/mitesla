@@ -111,3 +111,8 @@
 - 2.9.2 oculta explícitamente ese acceso en modo coche (atributo hidden y CSS) y comprueba la presentación persistida antes/después de recargar, además de volver a modo automático.
 - 83/83 comprobaciones locales PASS, sintaxis y diff PASS, archivos protegidos sin cambios. Certificación del candidato en navegador pendiente.
 - Certificación 2.9.2: **SUCCESS**, 53/53 regresiones, 10/10 visual, 10/10 diagnóstico, 2/2 browser específico, backup 19/19 y contrato simulado 12/12. Run 51840627127. Cuatro JPEG sintéticos reconstruidos y hashes verificados; revisión visual de modo Tesla claro, escritorio oscuro y móvil claro (inicio y formulario de la revisión anterior equivalente). El candidato exacto queda certificado en el ámbito Chromium aislado. No se publica a producción.
+
+## 25/12/2026 — checkpoint 2.10, custodia de planificación
+- La recuperación JSON compara el escenario guardado frente al archivo campo a campo, incluidos referencia y preparativos. Muestra valores anteriores/nuevos con cero diferenciado de ausencia; no escribe un plan idéntico. Se cancela la vista previa si cambia el plan mientras se lee el archivo, por edición local o por evento de otra pestaña; la comprobación inmediata antes de aplicar sigue vigente.
+- Exportación JSON y TXT releen la planificación confirmada desde almacenamiento antes de descargar; no incluyen borradores no guardados. Si es ilegible, bloquean exportación y escrituras. No se toca ninguna clave vecina. La lectura y escritura siguen sin transacción global multi-tab.
+- 90/90 comprobaciones locales, 28/28 seguridad, 16 pins y 9 comparaciones migración/backup PASS. Pruebas nuevas en navegador y tamaños visuales; certificación CI pendiente. Sin publicación ni cambios de backend, datos, credenciales o vehículo.
