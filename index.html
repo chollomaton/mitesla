@@ -576,7 +576,7 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     <p>Model Y Premium · Dual Motor AWD · gris oscuro · Crossflow 19″ · interior gris zen</p>
     <p>Solo planificación local. Los valores son hipótesis, no lecturas ni recomendaciones del vehículo. No se mezclan con viajes, cargas o estadísticas reales.</p>
     <h3>Preparativos de entrega</h3>
-    <p id="pd-progress" role="status">0 de 7 preparativos</p>
+    <p id="pd-progress" role="status">0 de 11 preparativos</p>
     <div class="pd-checks"><label><input type="checkbox" data-pd-check="docs"> Documentación y fecha de entrega</label><label><input type="checkbox" data-pd-check="insurance"> Seguro y fecha de alta</label><label><input type="checkbox" data-pd-check="charge"> Instalación y tarifa doméstica</label><label><input type="checkbox" data-pd-check="inspect"> Carrocería, interior, llantas y accesorios</label><label><input type="checkbox" data-pd-check="keys"> Llaves y acceso</label><label><input type="checkbox" data-pd-check="privacy"> Permisos y privacidad</label><label><input type="checkbox" data-pd-check="physical"> Comprobar iPhone y pantalla Tesla (aparcado)</label></div>
     <h3>Escenario de autonomía y carga</h3>
     <div class="form-grid pd-grid"><label>Capacidad útil supuesta (kWh)<input type="number" inputmode="decimal" min="1" max="150" step=".1" data-pd-input="capacity" placeholder="Sin dato"></label><label>Consumo supuesto (kWh/100 km)<input type="number" inputmode="decimal" min="5" max="60" step=".1" data-pd-input="consumption" placeholder="Sin dato"></label><label>SOC inicial (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="start" placeholder="Sin dato"></label><label>SOC objetivo (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="target" placeholder="Sin dato"></label><label>Eficiencia de carga (%)<input type="number" inputmode="decimal" min="50" max="100" step="1" data-pd-input="efficiency" placeholder="Sin dato"></label><label>Potencia media de red (kW)<input type="number" inputmode="decimal" min="0.1" max="350" step=".1" data-pd-input="power" placeholder="Sin dato"></label><label>Tarifa casa (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="homeRate" placeholder="Sin dato"></label><label>Tarifa pública (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="publicRate" placeholder="Sin dato"></label></div>
@@ -642,6 +642,39 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     </dl>
     <p id="pd-subscription-note" role="status"></p>
     <p>Compara con la tarifa pública normal anterior. Excluye descuentos temporales, penalizaciones, impuestos no incluidos en la tarifa, permanencia y cargos por minuto o sesión.</p>
+    <h3>Presupuesto de uso y mantenimiento</h3>
+    <p>Estimación anual de funcionamiento, aparte de la compra. Utiliza el reparto de energía y las tarifas normales introducidas arriba. No incluyas neumáticos en el mantenimiento ni repitas gastos en otras partidas.</p>
+    <div class="form-grid pd-grid">
+      <label>Seguro anual (€)<input type="number" inputmode="decimal" min="0" max="20000" step=".01" data-pd-input="insuranceAnnual" placeholder="Sin dato"></label>
+      <label>Impuestos y tasas anuales (€)<input type="number" inputmode="decimal" min="0" max="10000" step=".01" data-pd-input="taxAnnual" placeholder="Sin dato"></label>
+      <label>Reserva anual de mantenimiento sin neumáticos (€)<input type="number" inputmode="decimal" min="0" max="20000" step=".01" data-pd-input="maintenanceAnnual" placeholder="Sin dato"></label>
+      <label>Aparcamiento anual (€)<input type="number" inputmode="decimal" min="0" max="30000" step=".01" data-pd-input="parkingAnnual" placeholder="Sin dato"></label>
+      <label>Otros gastos anuales, incluidas cuotas si proceden (€)<input type="number" inputmode="decimal" min="0" max="30000" step=".01" data-pd-input="otherAnnual" placeholder="Sin dato"></label>
+      <label>Precio estimado de un juego de neumáticos (€)<input type="number" inputmode="decimal" min="0" max="10000" step=".01" data-pd-input="tireSetCost" placeholder="Sin dato"></label>
+      <label>Duración supuesta del juego (km)<input type="number" inputmode="decimal" min="1" max="200000" step="1" data-pd-input="tireLifeKm" placeholder="Sin dato"></label>
+      <label>Instalación de recarga, pago único (€)<input type="number" inputmode="decimal" min="0" max="50000" step=".01" data-pd-input="chargerSetup" placeholder="Sin dato"></label>
+      <label>Extras y gastos iniciales, pago único (€)<input type="number" inputmode="decimal" min="0" max="50000" step=".01" data-pd-input="deliveryExtras" placeholder="Sin dato"></label>
+    </div>
+    <dl class="pd-results">
+      <div><dt>Energía anual (€)</dt><dd data-pd-budget="energyAnnual">—</dd></div>
+      <div><dt>Gastos fijos anuales (€)</dt><dd data-pd-budget="fixedAnnual">—</dd></div>
+      <div><dt>Reserva anual teórica para neumáticos (€)</dt><dd data-pd-budget="tireAnnual">—</dd></div>
+      <div><dt>Presupuesto anual de uso (€)</dt><dd data-pd-budget="annualTotal">—</dd></div>
+      <div><dt>Media mensual (€)</dt><dd data-pd-budget="monthlyTotal">—</dd></div>
+      <div><dt>Coste de uso (€/km)</dt><dd data-pd-budget="perKm">—</dd></div>
+      <div><dt>Gastos iniciales (€)</dt><dd data-pd-budget="setupTotal">—</dd></div>
+      <div><dt>Primer año de uso + gastos iniciales (€)</dt><dd data-pd-budget="firstYear">—</dd></div>
+    </dl>
+    <p id="pd-budget-note" role="status"></p>
+    <p>La reserva de neumáticos distribuye el coste según kilómetros estimados; no predice desgaste ni fecha de sustitución. Sin financiación, depreciación, precio del coche ni previsión de averías. Si usas cuota de recarga, introduce su tarifa efectiva en el presupuesto energético y la cuota en otros gastos.</p>
+    <h3>Preparar mantenimiento</h3>
+    <div class="pd-checks">
+      <label><input type="checkbox" data-pd-check="manual"> Documentación, garantía y recomendaciones de mantenimiento</label>
+      <label><input type="checkbox" data-pd-check="tires"> Medida homologada e indicaciones de presión</label>
+      <label><input type="checkbox" data-pd-check="service"> Servicio técnico y asistencia</label>
+      <label><input type="checkbox" data-pd-check="chargingCheck"> Confirmar instalación y recarga con profesional autorizado</label>
+    </div>
+    <p>Preparativos personales, no instrucciones de mantenimiento ni recordatorios oficiales del vehículo.</p>
     <button type="button" class="btn-secundario" id="pd-export">Exportar planificación local</button>
     <div class="form-grid" style="margin-top:12px">
       <label>Recuperar planificación exportada<input id="pd-import-file" type="file" accept=".json,application/json"></label>

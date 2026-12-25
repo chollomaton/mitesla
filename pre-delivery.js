@@ -13,7 +13,10 @@
     distance:[0,3000], reserve:[0,100], routeMargin:[0,100], routeCeiling:[0,100], dcBatteryPower:[1,350], annualKm:[0,100000], publicShare:[0,100],
     petrolConsumption:[0,30], petrolPrice:[0,5],
     homeHours:[0,48], cheapHours:[0,48], cheapRate:[0,5],
-    publicMonthlyKwh:[0,10000], memberRate:[0,5], membershipFee:[0,500]
+    publicMonthlyKwh:[0,10000], memberRate:[0,5], membershipFee:[0,500],
+    insuranceAnnual:[0,20000], taxAnnual:[0,10000], maintenanceAnnual:[0,20000],
+    parkingAnnual:[0,30000], otherAnnual:[0,30000], tireSetCost:[0,10000], tireLifeKm:[1,200000],
+    chargerSetup:[0,50000], deliveryExtras:[0,50000]
   });
   const TASKS = Object.freeze([
     ['docs','Revisar documentación y fecha de entrega'],
@@ -22,7 +25,11 @@
     ['inspect','Revisar carrocería, interior, llantas y accesorios en la entrega'],
     ['keys','Verificar llaves y acceso en la entrega'],
     ['privacy','Revisar permisos y privacidad en el vehículo'],
-    ['physical','Comprobar Mi Tesla en iPhone y pantalla del coche, estando aparcado']
+    ['physical','Comprobar Mi Tesla en iPhone y pantalla del coche, estando aparcado'],
+    ['manual','Consultar documentación, garantía y recomendaciones de mantenimiento de la unidad entregada'],
+    ['tires','Anotar la medida homologada y las indicaciones de presión de la unidad entregada'],
+    ['service','Identificar servicio técnico y condiciones de asistencia'],
+    ['chargingCheck','Confirmar instalación y funcionamiento de la recarga con profesional autorizado']
   ]);
   const PROFILE = 'Model Y Premium · Dual Motor AWD · gris oscuro · Crossflow 19″ · interior gris zen';
   const owns = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
@@ -180,6 +187,28 @@
     out.status = Math.abs(out.difference) < 1e-9 ? 'equal' : out.difference > 0 ? 'memberLower' : 'standardLower';
     return out;
   }
+  // Annual operating budget, not acquisition, depreciation or a financial forecast.
+  // Explicit zeros are accepted; incomplete subtotals never become complete totals.
+  function ownershipBudget(raw) {
+    const v = clean(raw).inputs;
+    const has = (...keys) => keys.every(k => owns(v,k));
+    const o = {status:'incomplete'};
+    const recurring = ['insuranceAnnual','taxAnnual','maintenanceAnnual','parkingAnnual','otherAnnual'];
+    const energy = calculate(raw);
+    if (owns(energy,'annualMixed')) o.energyAnnual = energy.annualMixed;
+    if (has(...recurring)) o.fixedAnnual = recurring.reduce((sum,k)=>sum+v[k],0);
+    if (has('tireSetCost') && v.tireSetCost === 0) o.tireAnnual = 0;
+    else if (has('tireSetCost','tireLifeKm','annualKm')) o.tireAnnual = v.tireSetCost*v.annualKm/v.tireLifeKm;
+    if (has('chargerSetup','deliveryExtras')) o.setupTotal = v.chargerSetup+v.deliveryExtras;
+    if (owns(o,'energyAnnual') && owns(o,'fixedAnnual') && owns(o,'tireAnnual')) {
+      o.annualTotal = o.energyAnnual+o.fixedAnnual+o.tireAnnual;
+      o.monthlyTotal = o.annualTotal/12;
+      if (has('annualKm') && v.annualKm > 0) o.perKm = o.annualTotal/v.annualKm;
+      o.status = 'complete';
+      if (owns(o,'setupTotal')) o.firstYear = o.annualTotal+o.setupTotal;
+    }
+    return o;
+  }
   function mount(doc, win) {
     const panel = doc.getElementById('pre-delivery');
     if (!panel) return;
@@ -302,6 +331,14 @@
       doc.getElementById('pd-subscription-note').textContent = tariffMessages[tariff.status] +
         (tariff.source === 'manual' ? ' Energía mensual introducida manualmente.' : tariff.source === 'annual' ? ' Energía mensual calculada a partir del presupuesto anual y el porcentaje de carga pública.' : '') +
         (!owns(tariff,'breakEven') && owns(state.inputs,'memberRate') && owns(state.inputs,'publicRate') && state.inputs.memberRate >= state.inputs.publicRate ? ' Sin descuento por kWh no hay umbral de recuperación de cuota.' : '');
+      const budget = ownershipBudget(state);
+      for (const el of panel.querySelectorAll('[data-pd-budget]')) {
+        const key = el.dataset.pdBudget;
+        el.textContent = owns(budget,key) ? (key === 'perKm' ? new Intl.NumberFormat('es-ES',{maximumFractionDigits:4}).format(budget[key]) : fmt.format(budget[key])) : '—';
+      }
+      doc.getElementById('pd-budget-note').textContent = budget.status === 'complete'
+        ? 'Presupuesto anual completo según tus supuestos. ' + (owns(budget,'firstYear') ? 'El primer año incluye instalación y extras.' : 'Completa instalación y extras para estimar el primer año.')
+        : 'Completa el presupuesto energético mixto, los gastos fijos y la previsión de neumáticos. Introduce 0 solo para gastos que no correspondan.';
       doc.getElementById('pd-charge-note').textContent = owns(state.inputs,'start') && owns(state.inputs,'target') && state.inputs.target < state.inputs.start ? 'El SOC objetivo debe ser igual o mayor que el inicial.' : '';
     }
     function update(fn) {
@@ -336,5 +373,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,mount});
 });

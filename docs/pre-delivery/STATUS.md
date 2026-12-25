@@ -47,3 +47,12 @@
 - 48 comprobaciones PASS, con 1.000 escenarios deterministas combinados de ventana/cuota adicionales a los 1.000 de ruta. Benchmark conjunto cálculo/ruta/ventana/cuota: 100.000 iteraciones, 2.442,37 ms Node (no navegador). 28/28 seguridad, 16 pins, 9 comparaciones migración/backup y SQL D1 PASS. Sintaxis y diff de rutas protegidas PASS.
 - Harness real ampliado para ambos cálculos; BLOCKED_ENV por ejecutable Chromium ausente. Suite completa no repetida. Evidencias unit-2026-12-25-v2.3.log y browser-2026-12-25-v2.3.log.
 - Sin publicar: main y producción preservados. Sin cambios en datos.json, backend, worker.js, d1, telemetry-bridge ni backup; sin Tesla real ni servicios nuevos.
+
+## 25/12/2026 — quinto checkpoint (pre-delivery 2.4)
+
+- Presupuesto anual de uso: energía mixta, seguro, impuestos, mantenimiento sin neumáticos, aparcamiento y otros gastos explícitos. Reserva teórica de neumáticos por kilómetros y precio de juego manuales. Separa gastos iniciales de instalación y extras; ofrece coste anual, mensual, por km y primer año. No incluye compra, financiación, depreciación ni gastos no introducidos; no estima desgaste ni prescribe intervalos.
+- Campos desconocidos no se convierten en 0. No hay total completo sin todos los gastos recurrentes; primer año exige además los dos gastos iniciales. Sin division por cero; cuota de recarga no aplicada automáticamente (usar tarifa efectiva y cuota en gastos según corresponda).
+- Checklist ampliado de 7 a 11 preparativos, añadiendo documentación/garantía, neumáticos, asistencia y verificación profesional de la instalación. Plan anterior sigue legible y exportable; ningún dato del vehículo inferido.
+- 56 comprobaciones PASS, incluidas 1.000 combinaciones deterministas nuevas de presupuesto. Benchmark de cálculo/ruta/ventana/cuota/presupuesto: 100.000 iteraciones en 4.130,28 ms Node (medición, no umbral de rendimiento ni prueba de navegador). 28 seguridad, 16 pins, 9 comparaciones migración/backup y SQL D1 PASS; backup 19/19 y contrato remoto simulado 12/12 PASS. Sintaxis y rutas protegidas PASS.
+- Regresión completa: 14 scripts PASS, 39 BLOCKED_ENV, 0 omitidos. Exit 1; los 39 muestran ejecutable Chromium ausente. Harness específico ampliado, también BLOCKED_ENV; /usr/bin/chromium apunta a binario inexistente. Evidencias unit/browser/regression-2026-12-25-v2.4.log. No se certifica navegador real, iPhone ni Tesla.
+- Main y producción sin publicar; sin cambios en datos.json, backend, worker.js, d1, telemetry-bridge, backup ni credenciales. Cero conexión Tesla o servicios nuevos.

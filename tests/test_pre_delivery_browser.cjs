@@ -45,8 +45,15 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       assert.match(await page.locator('#pd-subscription-note').textContent(),/menor coste/);
 
 
+      for(const [k,v] of Object.entries({annualKm:15000,publicShare:25,insuranceAnnual:600,taxAnnual:100,maintenanceAnnual:150,parkingAnnual:0,otherAnnual:60,tireSetCost:800,tireLifeKm:40000,chargerSetup:900,deliveryExtras:100})){
+        const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
+      }
+      assert.equal(await page.locator('[data-pd-budget="annualTotal"]').textContent(),new Intl.NumberFormat('es-ES').format(1835));
+      assert.equal(await page.locator('[data-pd-budget="firstYear"]').textContent(),new Intl.NumberFormat('es-ES').format(2835));
+      await page.locator('[data-pd-check="manual"]').check();
+      assert.match(await page.locator('#pd-progress').textContent(),/^1 de 11/);
       await page.locator('[data-pd-check="docs"]').check();
-      assert.match(await page.locator('#pd-progress').textContent(),/^1 de 7/);
+      assert.match(await page.locator('#pd-progress').textContent(),/^2 de 11/);
       assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
       const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-export').click()]);
