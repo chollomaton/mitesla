@@ -12,7 +12,7 @@ jobs:
   isolated-validation:
     # Standard public-repository runner only; no paid larger runner and no main deployment.
     if: github.repository == 'chollomaton/mitesla' && github.ref == 'refs/heads/pre-delivery-v2' && github.event.repository.visibility == 'public'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
