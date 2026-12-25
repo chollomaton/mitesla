@@ -771,7 +771,7 @@ function confirmarAccion(titulo, texto, onConfirmar, textoBoton, seguro){
 }
 
 /* ---------- Versión de la app instalada (para saber si está al día) ---------- */
-var APP_VERSION = '2026.12.25-pre-delivery-v2.1';
+var APP_VERSION = '2026.12.25-pre-delivery-v2.2';
 
 /* ---------- Modelo de datos (semilla + localStorage) ---------- */
 var SCHEMA_VERSION = 2;

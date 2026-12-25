@@ -30,6 +30,12 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       }
       assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
       assert.equal(await page.locator('[data-pd-result="homeCost"]').textContent(),'10');
+      for(const [k,v] of Object.entries({start:80,distance:455,routeMargin:10,routeCeiling:80,dcBatteryPower:80})){
+        const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
+      }
+      assert.equal(await page.locator('[data-pd-route="stops"]').textContent(),'1');
+      assert.match(await page.locator('#pd-route-note').textContent(),/Mínimo teórico/);
+
       await page.locator('[data-pd-check="docs"]').check();
       assert.match(await page.locator('#pd-progress').textContent(),/^1 de 7/);
       assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);

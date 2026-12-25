@@ -583,6 +583,26 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     <p id="pd-charge-note" role="status"></p><dl class="pd-results"><div><dt>Autonomía teórica (km)</dt><dd data-pd-result="range">—</dd></div><div><dt>Energía de batería (kWh)</dt><dd data-pd-result="batteryEnergy">—</dd></div><div><dt>Energía de red (kWh)</dt><dd data-pd-result="gridEnergy">—</dd></div><div><dt>Tiempo teórico (h)</dt><dd data-pd-result="hours">—</dd></div><div><dt>Casa (€)</dt><dd data-pd-result="homeCost">—</dd></div><div><dt>Carga pública (€)</dt><dd data-pd-result="publicCost">—</dd></div></dl>
     <p>No incluye curvas de carga, temperatura, viento, elevación ni consumos auxiliares. Se aplica la misma eficiencia supuesta a ambas tarifas.</p>
     <h3>Plan de viaje</h3><div class="form-grid pd-grid"><label>Distancia del viaje (km)<input type="number" inputmode="decimal" min="0" max="3000" step="1" data-pd-input="distance" placeholder="Sin dato"></label><label>Reserva al llegar (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="reserve" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Energía del viaje (kWh)</dt><dd data-pd-result="tripEnergy">—</dd></div><div><dt>SOC teórico al llegar (%)</dt><dd data-pd-result="projectedSoc">—</dd></div><div><dt>Energía adicional para reserva (kWh)</dt><dd data-pd-result="extraEnergy">—</dd></div></dl><p id="pd-trip-note" role="status"></p>
+    <h3>Viaje con margen y paradas</h3>
+    <p>Simula condiciones de mayor consumo (frío, viento, velocidad o desnivel). Mantiene la reserva en cada parada y al llegar, siempre en hipótesis.</p>
+    <div class="form-grid pd-grid">
+      <label>Margen de consumo (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="routeMargin" placeholder="Sin dato"></label>
+      <label>SOC máximo en cada recarga (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="routeCeiling" placeholder="Sin dato"></label>
+      <label>Potencia media hacia batería en ruta (kW)<input type="number" inputmode="decimal" min="1" max="350" step="1" data-pd-input="dcBatteryPower" placeholder="Sin dato"></label>
+    </div>
+    <dl class="pd-results">
+      <div><dt>Consumo con margen (kWh/100 km)</dt><dd data-pd-route="consumption">—</dd></div>
+      <div><dt>Energía del trayecto (kWh)</dt><dd data-pd-route="energy">—</dd></div>
+      <div><dt>Primer tramo hasta la reserva (km)</dt><dd data-pd-route="firstLegKm">—</dd></div>
+      <div><dt>Energía previa a la salida para alcanzar la reserva (kWh)</dt><dd data-pd-route="preDepartureEnergy">—</dd></div>
+      <div><dt>Energía adicional en ruta (kWh de batería)</dt><dd data-pd-route="additionalEnergy">—</dd></div>
+      <div><dt>Tramo máximo tras recarga (km)</dt><dd data-pd-route="nextLegKm">—</dd></div>
+      <div><dt>Paradas mínimas teóricas</dt><dd data-pd-route="stops">—</dd></div>
+      <div><dt>Tiempo teórico de recarga (min)</dt><dd data-pd-route="chargeMinutes">—</dd></div>
+      <div><dt>Coste energético de recarga en ruta (€)</dt><dd data-pd-route="publicChargeCost">—</dd></div>
+    </dl>
+    <p id="pd-route-note" role="status"></p>
+    <p>No consulta mapas, tráfico ni estaciones. No incluye tiempos de espera, desvíos, sesiones de carga ni límites reales del vehículo. El coste usa la eficiencia y la tarifa pública introducidas más arriba.</p>
     <h3>Presupuesto anual</h3><div class="form-grid pd-grid"><label>Kilómetros al año<input type="number" inputmode="decimal" min="0" max="100000" step="1" data-pd-input="annualKm" placeholder="Sin dato"></label><label>Porcentaje de energía en carga pública (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="publicShare" placeholder="Sin dato"></label><label>Consumo gasolina (l/100 km)<input type="number" inputmode="decimal" min="0" max="30" step=".1" data-pd-input="petrolConsumption" placeholder="Sin dato"></label><label>Gasolina (€/l)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="petrolPrice" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Electricidad anual en casa (€)</dt><dd data-pd-result="annualEV">—</dd></div><div><dt>Gasolina anual (€)</dt><dd data-pd-result="annualPetrol">—</dd></div><div><dt>Diferencia gasolina − carga en casa (€)</dt><dd data-pd-result="annualDifference">—</dd></div><div><dt>Electricidad anual con reparto de carga (€)</dt><dd data-pd-result="annualMixed">—</dd></div><div><dt>Diferencia gasolina − carga mixta (€)</dt><dd data-pd-result="annualMixedDifference">—</dd></div></dl>
     <p>Solo energía; usa las tarifas introducidas y una eficiencia común. Excluye cuotas, seguro, mantenimiento, impuestos, depreciación y financiación.</p>
     <button type="button" class="btn-secundario" id="pd-export">Exportar planificación local</button>

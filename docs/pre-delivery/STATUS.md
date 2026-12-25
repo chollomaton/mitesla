@@ -31,3 +31,11 @@
 - Versiones app/SW coordinadas. Sin cambios en datos.json, backend, D1, telemetría ni backup.
 - 27 comprobaciones PASS (incluidas seis del flujo de importación con DOM simulado); 28/28 seguridad, 16 pins y 9 comparaciones migración/backup PASS, test de migraciones D1 PASS. Benchmark Node y salida: evidence/unit-2026-12-25.log. No repetida la suite completa.
 - Navegador real: BLOCKED_ENV, ejecutable Chromium ausente; ampliado el harness con prueba de importación y cancelación. evidence/browser-2026-12-25.log. No certificar la experiencia visual/offline real ni publicar todavía.
+
+## 25/12/2026 — tercer checkpoint (pre-delivery 2.2)
+
+- Escenario de viaje con margen de consumo explícito (0–100%), reserva mínima en cada parada, SOC máximo de recarga y potencia media hipotética hacia la batería. Conserva el plan base y no presupone capacidad, consumo ni tarifa reales.
+- Calcula energía de viaje, alcance teórico del primer tramo y siguientes, energía adicional, número mínimo ideal de paradas, minutos de carga energética y coste con eficiencia y tarifa pública. Distingue salida inferior a reserva, recarga imposible por límite de SOC, directos y datos incompletos.
+- No consulta mapas ni cargadores, no planifica ubicaciones/horarios, no considera curva real ni desvíos, esperas, clima o restricciones del vehículo. No es una garantía de alcance ni plan de navegación.
+- 36 comprobaciones PASS; incluye 1.000 escenarios deterministas con balance y minimalidad, caso sintético de 455 km, exactitud de bordes y ausencia de valores. Integridad 16 pins / 9 migraciones y seguridad 28/28 PASS. Benchmark conjunto de cálculo y escenario (100.000 iteraciones): 753,72 ms Node, no navegador. Evidencia: evidence/unit-2026-12-25-v2.2.log.
+- Harness de Chromium ampliado. Real browser BLOCKED_ENV por ejecutable ausente (evidence/browser-2026-12-25-v2.2.log). Suite completa no repetida. Sin publicar ni tocar producción, backend, credenciales, D1, datos.json o Tesla.
