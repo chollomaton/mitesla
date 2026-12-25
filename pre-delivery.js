@@ -334,6 +334,7 @@
     }
     const inputs = Array.from(panel.querySelectorAll('[data-pd-input]'));
     const checks = Array.from(panel.querySelectorAll('[data-pd-check]'));
+    const editBaselines = new WeakMap();
     const fileInput = doc.getElementById('pd-import-file');
     const importPreview = doc.getElementById('pd-import-preview');
     const importApply = doc.getElementById('pd-import-apply');
@@ -388,9 +389,15 @@
       clearImport();
     });
     const fmt = new Intl.NumberFormat('es-ES',{maximumFractionDigits:2});
-    function render() {
-      for (const el of inputs) el.value = state.inputs[el.dataset.pdInput] ?? '';
-      for (const el of checks) el.checked = !!state.checks[el.dataset.pdCheck];
+    function render(preserveDraft = false) {
+      for (const el of inputs) {
+        if (!readable) editBaselines.delete(el);
+        if (!preserveDraft || !editBaselines.has(el)) el.value = state.inputs[el.dataset.pdInput] ?? '';
+        el.disabled = !readable;
+      }
+      for (const el of checks) { el.checked = !!state.checks[el.dataset.pdCheck]; el.disabled = !readable; }
+      fileInput.disabled = !readable;
+      doc.getElementById('pd-export').disabled = !readable;
       doc.getElementById('pd-progress').textContent = Object.keys(state.checks).length + ' de ' + TASKS.length + ' preparativos';
       const out = calculate(state);
       for (const el of panel.querySelectorAll('[data-pd-result]')) {
@@ -477,25 +484,54 @@
     function update(fn) {
       if(!readable) return render();
       try {
-        const latest = read(); fn(latest);
+        const latest = read();
+        // State is refreshed even when the change is refused for a conflict.
+        if (fn(latest) === false) {
+          state = latest;
+          status.textContent = 'Otra pestaña cambió este valor. Se conserva el dato confirmado; vuelve a introducir el valor si quieres cambiarlo.';
+          render(); return;
+        }
         win.localStorage.setItem(KEY, JSON.stringify(latest));
         state = latest; status.textContent = 'Planificación guardada en este navegador.';
-      } catch (_) { status.textContent = 'No se pudo guardar. Se conserva la última planificación confirmada.'; }
+      } catch (_) {
+        // A failed write must not show unconfirmed data.
+        try { state = read(); } catch (_) { readable = false; }
+        status.textContent = 'No se pudo guardar. Se conserva la última planificación confirmada.';
+      }
       render();
     }
-    for(const el of inputs) el.addEventListener('change',() => {
+    for(const el of inputs) {
       const key = el.dataset.pdInput;
-      const n = valid(key,el.value);
-      if(el.value !== '' && n === null) { status.textContent = 'Valor fuera del intervalo permitido; no se ha guardado.'; render(); return; }
-      update(s => { if(n === null) delete s.inputs[key]; else s.inputs[key] = n; });
-    });
+      el.addEventListener('focus',() => editBaselines.set(el,state.inputs[key]));
+      el.addEventListener('blur',() => {
+        editBaselines.delete(el);
+        // Refresh a focused field if storage changed but no edit was committed.
+        if (readable) el.value = state.inputs[key] ?? '';
+      });
+      el.addEventListener('change',() => {
+        const n = valid(key,el.value);
+        if(el.validity?.badInput || (el.value !== '' && n === null)) { status.textContent = 'Valor fuera del intervalo permitido; no se ha guardado.'; render(); return; }
+        const baseline = editBaselines.has(el) ? editBaselines.get(el) : state.inputs[key];
+        update(s => {
+          if (s.inputs[key] !== baseline) return false;
+          if(n === null) delete s.inputs[key]; else s.inputs[key] = n;
+        });
+        if (editBaselines.has(el)) editBaselines.set(el,state.inputs[key]);
+      });
+    }
     for(const el of checks) el.addEventListener('change',() => update(s => {
       const key = el.dataset.pdCheck;
       if(el.checked) s.checks[key] = true; else delete s.checks[key];
     }));
     win.addEventListener('storage',e => {
       if(e.key !== KEY && e.key !== null) return;
-      try { state = read(); readable = true; render(); } catch (_) { readable = false; status.textContent = 'Planificación local ilegible; no se sobrescribirá.'; }
+      try {
+        state = read(); readable = true; render(true);
+        status.textContent = 'Planificación actualizada desde otra pestaña. Los cambios de un campo en edición se comprobarán antes de guardar.';
+      } catch (_) {
+        readable = false; clearImport(); render();
+        status.textContent = 'Planificación local ilegible; no se sobrescribirá.';
+      }
     });
     doc.getElementById('pd-reference-save').addEventListener('click',() => update(s => {
       if (!Object.keys(s.inputs).length) throw Error('Sin supuestos');

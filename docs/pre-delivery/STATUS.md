@@ -79,3 +79,11 @@
 - Primer navegador Chromium real aislado conseguido en Actions (run 51759492349): harness específico PASS; 48/53 scripts de regresión PASS, 5 FAIL. Backup 19/19 y contrato 12/12 PASS. Detalles y correcciones en BROWSER-GATE.md.
 - Corregida superposición del banner offline en modo Tesla; fixtures de teselas y sincronización legacy/canónica ajustadas a la red físicamente aislada. Nueva validación pendiente, no se declara suite verde.
 - 73/73 comprobaciones locales PASS; versiones app/SW coordinadas. Sin cambios en backend, datos, credenciales, Tesla o producción.
+
+## 25/12/2026 — checkpoint 2.7
+- CI de 2.6.1: **SUCCESS**, 53/53 scripts de regresión, navegador real, backup 19/19, contrato remoto simulado 12/12. Run 51785772912; todas las correcciones anteriores comprobadas en Chromium aislado. No se publica producción.
+- Edición multipestaña: los campos numéricos que están en edición conservan el borrador cuando llegan eventos storage. Si el mismo campo cambió desde focus, se rechaza el guardado y se muestra el confirmado, con aviso explícito. Cambios independientes se integran leyendo la última planificación. No constituye una transacción global frente a dos read-modify-write simultáneos o ABA.
+- Almacenamiento ilegible: controles numéricos, checklist, importar, exportar y referencia se bloquean; se recuperan al detectar un valor válido. Un input numérico inválido del navegador no se interpreta como borrar. Aviso persistente cerca del comienzo del planificador.
+- Service Worker: lista cerrada de assets, sin query strings ni extensiones arbitrarias; incorpora las cinco imágenes locales de Leaflet. Se amplía la prueba real para preservar cachés vecinas, comprobar conflictos entre pestañas y medir 30 ejecuciones de cambio DOM+render+layout (no INP), arranque y recuperación offline.
+- **79/79 PASS local**, benchmark Node 100.000 iteraciones 6.955,35 ms, 10.000 comparaciones 1.136,26 ms. Evidencia unit-2026-12-25-v2.7.log. CI de este checkpoint pendiente de ejecución; el PASS de 2.6.1 no se transfiere automáticamente.
+- Sin cambios en datos.json, backend, worker.js, d1, telemetry-bridge, backup, credenciales o producción. Sin llamadas Tesla reales.

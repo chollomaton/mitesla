@@ -23,3 +23,6 @@ Run `51759492349`, commit `6b7483b6eb3e566528522aaef3299a4dd1abb9a9`, job `16001
 - Corrección de producto 2.6.1: banner offline fuera del área de navegación Tesla; banner informativo no intercepta pulsaciones.
 - Correcciones de fixtures: tres suites de mapas reciben teselas sintéticas por URL exacta y verifican peticiones; siguen rechazando errores inesperados. La prueba legacy de GitHub simula explícitamente LEGACY y una señal online, y añade el rechazo de PUT en CANONICAL. No se relajan guardas de producto. La prueba de modo coche verifica geometría y navegación offline; se simula la señal de restauración solo si la red física aislada no ofrece esa señal.
 - Los resultados del commit anterior no certifican estas correcciones. Requieren nueva ejecución.
+
+### Tercer intento — 2.6.1 certificado
+Run [51785772912](https://github.com/chollomaton/mitesla/actions/runs/51785772912), job 160095428953, commit f2c09f64fcdf3364966a7b1515d7eaea7a881faf: **SUCCESS**, todos los pasos. 53/53 scripts PASS, 0 fallos/omisiones; backup 19/19 y contrato simulado 12/12. Chromium: móvil 390×844, apertura hasta planificador 528 ms; escritorio 1440×900, 482 ms. Offline y SW reales PASS; modo coche 1920×1080 emulado, no físico; teselas de mapa y red externa sintéticas. No certifica Safari ni el coche.

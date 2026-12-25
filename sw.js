@@ -4,7 +4,7 @@
  * en cada despliegue con cambios de assets. Vincula el nombre de la caché a la
  * versión real de la app en vez de dejar un 'mitesla-v1' eterno (punto 21).
  */
-var CACHE_VERSION = '2026.12.25-pre-delivery-v2.6.1';
+var CACHE_VERSION = '2026.12.25-pre-delivery-v2.7';
 var CACHE_ESTATICA = 'mitesla-estatica-' + CACHE_VERSION;
 
 /* App shell mínimo: solo lo verdaderamente estático. datos.json (si existiera) y
@@ -16,6 +16,11 @@ var APP_SHELL = [
   './pre-delivery.js',
   './vendor/leaflet/leaflet.js',
   './vendor/leaflet/leaflet.css',
+  './vendor/leaflet/images/layers.png',
+  './vendor/leaflet/images/layers-2x.png',
+  './vendor/leaflet/images/marker-icon.png',
+  './vendor/leaflet/images/marker-icon-2x.png',
+  './vendor/leaflet/images/marker-shadow.png',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
@@ -61,8 +66,12 @@ function esApi(url){
     (!esAssetEstatico(url) && url.pathname !== shellBase && url.pathname !== shellBase+'index.html');
 }
 function esAssetEstatico(url){
-  var shellBase = new URL('./', self.location.href || self.location.origin+'/sw.js').pathname;
-  return url.origin === self.location.origin && url.pathname.indexOf(shellBase) === 0 && /\.(png|jpg|jpeg|svg|webp|ico|css|js|webmanifest|woff2?)$/i.test(url.pathname);
+  // Closed manifest: never cache arbitrary JS/image URLs or query strings.
+  // A static-looking extension is not proof that a response contains public assets.
+  return url.origin === self.location.origin && !url.search && APP_SHELL.some(function(p){
+    return /\.(png|jpg|jpeg|svg|webp|ico|css|js|webmanifest|woff2?)$/i.test(p) &&
+      new URL(p, self.location.href).pathname === url.pathname;
+  });
 }
 
 self.addEventListener('fetch', function(e){

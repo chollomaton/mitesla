@@ -6,7 +6,7 @@ const http=require('node:http');
 const path=require('node:path');
 const {performance}=require('node:perf_hooks');
 const {lanzarChromium,PROJECT_ROOT}=require('./helpers/browser');
-const allowed=new Set(['index.html','app.js','pre-delivery.js','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js']);
+const allowed=new Set(['index.html','app.js','pre-delivery.js','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
 (async()=>{
   const browser=await lanzarChromium();
@@ -23,6 +23,8 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       const errors=[];const network=[];
       await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():(network.push(r.request().url()),r.abort()));
       const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
+      await page.goto(base+'synthetic-setup');
+      await page.evaluate(async()=>{for(const name of ['discoteca-fixture','miagenda-fixture','mitesla-estatica-fixture-old']){const cache=await caches.open(name);await cache.put('/synthetic-cache-marker',new Response(name));}});
       const t=performance.now();await page.goto(base);await page.locator('#pre-delivery > summary').click();const startup=performance.now()-t;
       for(const group of ['charge','travel','budget','maintenance','battery','compare','files'])await page.locator('#pd-section-'+group+' > summary').click();
       const before=await page.evaluate(()=>localStorage.getItem('mitesla-datos'));
@@ -87,12 +89,33 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'80');
       await page.locator('[data-pd-input="capacity"]').fill('75');await page.locator('[data-pd-input="capacity"]').press('Tab');
       assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
+      // Actual storage events from a second page; no real user profile.
+      const second=await ctx.newPage();await second.goto(base);await second.locator('#pre-delivery > summary').click();await second.locator('#pd-section-charge > summary').click();
+      const capacity=page.locator('[data-pd-input="capacity"]');
+      await capacity.fill('76');
+      await second.locator('[data-pd-input="consumption"]').fill('16');await second.locator('[data-pd-input="consumption"]').press('Tab');
+      await page.waitForFunction(()=>document.querySelector('[data-pd-input="consumption"]').value==='16');
+      assert.equal(await capacity.inputValue(),'76');await capacity.press('Tab');
+      await second.waitForFunction(()=>document.querySelector('[data-pd-input="capacity"]').value==='76');
+      await capacity.fill('79');
+      await second.locator('[data-pd-input="capacity"]').fill('77');await second.locator('[data-pd-input="capacity"]').press('Tab');
+      await page.waitForFunction(()=>document.getElementById('pd-status').textContent.includes('otra pestaña'));
+      assert.equal(await capacity.inputValue(),'79');await capacity.press('Tab');
+      assert.equal(await capacity.inputValue(),'77');assert.match(await page.locator('#pd-status').textContent(),/Otra pestaña/);
+      assert.equal(await second.locator('[data-pd-input="capacity"]').inputValue(),'77');
+      await second.close();
+      await capacity.fill('75');await capacity.press('Tab');
+      await page.locator('[data-pd-input="consumption"]').fill('15');await page.locator('[data-pd-input="consumption"]').press('Tab');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
       await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
-      await ctx.setOffline(true);await page.reload();await page.locator('#pre-delivery > summary').click();await page.locator('#pd-section-charge > summary').click();await page.locator('#pd-section-compare > summary').click();assert.equal(await page.locator('[data-pd-compare="range:reference"]').textContent(),'500');
+      const cacheNames=await page.evaluate(()=>caches.keys());assert(cacheNames.includes('discoteca-fixture'));assert(cacheNames.includes('miagenda-fixture'));assert(!cacheNames.includes('mitesla-estatica-fixture-old'));
+      const benchmark=await page.evaluate(()=>{const el=document.querySelector('[data-pd-input=capacity]');const times=[];for(let i=0;i<35;i++){const start=performance.now();el.value=String(75+i%2);el.dispatchEvent(new Event('change',{bubbles:true}));void document.documentElement.scrollWidth;if(i>=5)times.push(performance.now()-start);}times.sort((a,b)=>a-b);return {samples:times.length,p50Ms:times[14],p95Ms:times[28],scope:'synthetic DOM change + render + forced layout, warmed; not INP'};});
+      assert.equal(await capacity.inputValue(),'75');
+      await ctx.setOffline(true);const offlineStart=performance.now();await page.reload();await page.locator('#pre-delivery > summary').click();await page.locator('#pd-section-charge > summary').click();await page.locator('#pd-section-compare > summary').click();assert.equal(await page.locator('[data-pd-compare="range:reference"]').textContent(),'500');
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
       assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
       assert.deepEqual(errors,[]);assert(!network.some(u=>/oauth|vehicles|vehicle_data|command/i.test(u)));
-      console.log(JSON.stringify({viewport,startupMs:Math.round(startup),status:'PASS',offline:true,zeroTeslaCalls:true}));
+      console.log(JSON.stringify({viewport,startupMs:Math.round(startup),status:'PASS',offline:true,offlineReloadMs:Math.round(performance.now()-offlineStart),multiTab:true,neighborCachesPreserved:true,benchmark,zeroTeslaCalls:true}));
       await ctx.close();
     }
   }finally{await browser.close();await new Promise(r=>server.close(r));}

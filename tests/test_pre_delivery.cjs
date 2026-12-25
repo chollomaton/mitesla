@@ -81,15 +81,20 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.6.1'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.7'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
+test('static cache is a closed manifest and rejects unknown assets or query strings',()=>{
+  for(const x of ['/mitesla/auth/private.js','/mitesla/backup/export.png','/mitesla/not-in-manifest.js','/mitesla/app.js?secret=synthetic'])assert(context.esApi(new URL(x,scope)),x);
+  assert(!context.esApi(new URL('/mitesla/vendor/leaflet/images/marker-icon.png',scope)));
+});
 test('version pins match',()=>assert(src('app.js').includes(context.CACHE_VERSION)));
 function mockMount(initial){
   const events={},store=new Map([[p.KEY,initial],[ 'mitesla-datos','synthetic sentinel']]),elements=new Map();let writes=0,failWrite=false;
   function element(id){if(!elements.has(id)){const e={hidden:false,textContent:'',value:'',files:[], listeners:{},addEventListener(k,f){this.listeners[k]=f;}};elements.set(id,e)}return elements.get(id);}
-  const panel=element('pre-delivery');panel.querySelectorAll=()=>[];
+  const input=element('capacity');input.dataset={pdInput:'capacity'};
+  const panel=element('pre-delivery');panel.querySelectorAll=selector=>selector==='[data-pd-input]'?[input]:[];
   const doc={getElementById:element};
   const win={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>{if(failWrite)throw Error('quota');writes++;store.set(k,v)}},addEventListener:(k,f)=>events[k]=f};
   p.mount(doc,win);
@@ -99,6 +104,32 @@ const initial=JSON.stringify({version:1,inputs:{capacity:75},checks:{docs:true}}
 const imported=JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',version:1,inputs:{capacity:80,publicShare:0},checks:{}});
 test('reference save and removal preserve current plan and other storage',()=>{const m=mockMount(initial);m.act('pd-reference-save');let plan=JSON.parse(m.store.get(p.KEY));assert.deepEqual(plan.reference,{capacity:75});assert.deepEqual(plan.checks,{docs:true});plan.inputs.capacity=80;m.store.set(p.KEY,JSON.stringify(plan));m.events.storage({key:p.KEY});assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,75);m.act('pd-reference-save');assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,80);m.act('pd-reference-remove');plan=JSON.parse(m.store.get(p.KEY));assert.equal(plan.reference,undefined);assert.equal(plan.inputs.capacity,80);assert.equal(m.store.get('mitesla-datos'),'synthetic sentinel');});
 test('reference save uses latest confirmed values and fails safely on quota',()=>{const m=mockMount(initial);m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));m.act('pd-reference-save');assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,77);const before=m.store.get(p.KEY);m.fail();m.act('pd-reference-remove');assert.equal(m.store.get(p.KEY),before);});
+test('focused draft survives an unrelated storage event and merges into latest plan',()=>{
+  const m=mockMount(initial),el=m.element('capacity');el.listeners.focus();el.value='80';
+  m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:75,consumption:18},checks:{docs:true}}));m.events.storage({key:p.KEY});
+  assert.equal(el.value,'80');el.listeners.change();el.listeners.blur();
+  assert.deepEqual(JSON.parse(m.store.get(p.KEY)).inputs,{capacity:80,consumption:18});assert.equal(m.writes(),1);
+});
+test('same-field conflict refuses stale draft and displays confirmed value',()=>{
+  const m=mockMount(initial),el=m.element('capacity');el.listeners.focus();el.value='80';
+  m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));m.events.storage({key:p.KEY});
+  assert.equal(el.value,'80');el.listeners.change();el.listeners.blur();
+  assert.equal(m.writes(),0);assert.equal(Number(el.value),77);assert.match(m.element('pd-status').textContent,/Otra pestaña/);
+});
+test('stale same-field edit is rejected even before storage event delivery',()=>{
+  const m=mockMount(initial),el=m.element('capacity');el.listeners.focus();el.value='80';
+  m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));el.listeners.change();
+  assert.equal(m.writes(),0);assert.equal(Number(el.value),77);
+});
+test('invalid numeric browser input cannot silently clear confirmed planning',()=>{
+  const m=mockMount(initial),el=m.element('capacity');el.listeners.focus();el.value='';el.validity={badInput:true};el.listeners.change();
+  assert.equal(m.writes(),0);assert.equal(Number(el.value),75);assert.match(m.element('pd-status').textContent,/intervalo permitido/);
+});
+test('invalid external storage disables mutable controls and export; valid storage recovers',()=>{
+  const m=mockMount(initial),el=m.element('capacity');m.store.set(p.KEY,'invalid');m.events.storage({key:p.KEY});
+  assert(el.disabled);assert(m.element('pd-export').disabled);assert(m.element('pd-import-file').disabled);
+  m.store.set(p.KEY,initial);m.events.storage({key:p.KEY});assert(!el.disabled);assert(!m.element('pd-export').disabled);assert.equal(Number(el.value),75);assert.equal(m.writes(),0);
+});
 async function importFlow(){
   let m=mockMount(initial);await m.select(imported);assert.equal(m.writes(),0);assert.equal(m.element('pd-import-apply').hidden,false);m.act('pd-import-cancel');assert.equal(m.writes(),0);assert.equal(m.store.get(p.KEY),initial);count++;console.log('PASS preview and cancel do not write');
   m=mockMount(initial);await m.select(imported);m.act('pd-import-apply');assert.equal(m.writes(),1);assert.equal(JSON.parse(m.store.get(p.KEY)).inputs.capacity,80);assert.equal(m.store.get('mitesla-datos'),'synthetic sentinel');count++;console.log('PASS apply replaces only local planning');
