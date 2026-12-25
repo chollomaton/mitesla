@@ -26,3 +26,6 @@ Run `51759492349`, commit `6b7483b6eb3e566528522aaef3299a4dd1abb9a9`, job `16001
 
 ### Tercer intento — 2.6.1 certificado
 Run [51785772912](https://github.com/chollomaton/mitesla/actions/runs/51785772912), job 160095428953, commit f2c09f64fcdf3364966a7b1515d7eaea7a881faf: **SUCCESS**, todos los pasos. 53/53 scripts PASS, 0 fallos/omisiones; backup 19/19 y contrato simulado 12/12. Chromium: móvil 390×844, apertura hasta planificador 528 ms; escritorio 1440×900, 482 ms. Offline y SW reales PASS; modo coche 1920×1080 emulado, no físico; teselas de mapa y red externa sintéticas. No certifica Safari ni el coche.
+
+### Cuarto intento — 2.7 certificado
+Run [51786307849](https://github.com/chollomaton/mitesla/actions/runs/51786307849), job 160097127265, commit 392d3e2a7fd810b0ad157f8bf627b84f95672287: **SUCCESS**. 53/53 regresión, cero fallos; backup 19/19, contrato simulado 12/12. Chromium móvil y escritorio: conflictos multi-tab, cachés ajenas, offline, zero Tesla PASS. Arranque hasta abrir planificación: 509/479 ms; recuperación offline hasta ver resultados: 530/498 ms. 30 muestras calientes por viewport, cambio sintético + DOM/render/layout: p50 2,3/2,0 ms, p95 3,6/2,9 ms. No son LCP/INP, medición física o comparación controlada con baseline. Evidencia seleccionada en evidence/ci-51786307849.json.

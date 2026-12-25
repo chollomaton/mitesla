@@ -87,3 +87,6 @@
 - Service Worker: lista cerrada de assets, sin query strings ni extensiones arbitrarias; incorpora las cinco imágenes locales de Leaflet. Se amplía la prueba real para preservar cachés vecinas, comprobar conflictos entre pestañas y medir 30 ejecuciones de cambio DOM+render+layout (no INP), arranque y recuperación offline.
 - **79/79 PASS local**, benchmark Node 100.000 iteraciones 6.955,35 ms, 10.000 comparaciones 1.136,26 ms. Evidencia unit-2026-12-25-v2.7.log. CI de este checkpoint pendiente de ejecución; el PASS de 2.6.1 no se transfiere automáticamente.
 - Sin cambios en datos.json, backend, worker.js, d1, telemetry-bridge, backup, credenciales o producción. Sin llamadas Tesla reales.
+
+## Resultado de certificación 2.7
+**LOCAL_AND_ISOLATED_BROWSER_CERTIFIED**, no publicación. CI commit 392d3e2a7fd810b0ad157f8bf627b84f95672287, run 51786307849 SUCCESS: 53/53 scripts, 2/2 viewports específicos, backup 19/19 y contrato remoto simulado 12/12. Bridge puro y recuperación 32/32 PASS local. Main remoto verificado sin cambio. No se ha revisado una captura de pantalla físicamente ni se ha probado Safari iOS o navegador Tesla real. Informe consolidado en RELEASE-GATE.md.
