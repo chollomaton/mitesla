@@ -1,0 +1,104 @@
+{
+  "commit": "593dab270f61faa7d556487be3a77939449d456d",
+  "run": 51839485365,
+  "job": 160266688317,
+  "conclusion": "success",
+  "browser": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "startupMs": 487,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 523,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 2.300000000046566,
+        "p95Ms": 2.900000000023283,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "startupMs": 556,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 498,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 1.8999999999650754,
+        "p95Ms": 2.6000000000349246,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    }
+  ],
+  "visualCases": [
+    "small light 320x640",
+    "small dark 320x640",
+    "mobile light 390x844",
+    "mobile dark 390x844",
+    "tablet light 768x1024",
+    "tablet dark 768x1024",
+    "desktop light 1440x900",
+    "desktop dark 1440x900",
+    "tesla light 1920x1080",
+    "tesla dark 1920x1080"
+  ],
+  "contrast": [
+    "small light 5.07",
+    "small dark 5.93",
+    "mobile light 5.07",
+    "mobile dark 5.93",
+    "tablet light 5.07",
+    "tablet dark 5.93",
+    "desktop light 5.07",
+    "desktop dark 5.93"
+  ],
+  "captures": [
+    {
+      "name": "mobile-light",
+      "bytes": 16300,
+      "sha256": "7d22c537ac2a27bb46dc63fd78ef2cbdec23dac6fb7ca65b527836def795587f",
+      "chunks": 8
+    },
+    {
+      "name": "desktop-dark",
+      "bytes": 52835,
+      "sha256": "cf272723f5ac42636d00f33f96bfb325510e56072891e9c2baeafd24301f3ed0",
+      "chunks": 24
+    },
+    {
+      "name": "tesla-light",
+      "bytes": 46573,
+      "sha256": "4afc8a26f582d66b33e032bb29ed81e5cc5bba408837353392d39d4442afd5dd",
+      "chunks": 21
+    }
+  ],
+  "regression": {
+    "pass": 53,
+    "fail": 0
+  },
+  "backup": 19,
+  "remoteContractSimulated": 12,
+  "review": {
+    "sha256Verified": true,
+    "findings": [
+      "mobile and desktop sticky header covered section title after scroll",
+      "floating offline notice overlapped data in mobile and desktop",
+      "desktop sidebar logo red background/white bolt inconsistent with requested identity"
+    ]
+  },
+  "physical": "pending",
+  "production": "not touched"
+}

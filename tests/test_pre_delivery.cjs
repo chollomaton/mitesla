@@ -81,13 +81,19 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.9'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.9.1'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
 test('static cache is a closed manifest and rejects unknown assets or query strings',()=>{
   for(const x of ['/mitesla/auth/private.js','/mitesla/backup/export.png','/mitesla/not-in-manifest.js','/mitesla/app.js?secret=synthetic'])assert(context.esApi(new URL(x,scope)),x);
   assert(!context.esApi(new URL('/mitesla/vendor/leaflet/images/marker-icon.png',scope)));
+});
+test('single non-overlay offline status and consistent red bolt branding',()=>{
+  const html=src('index.html');assert.equal((html.match(/id="banda-offline"/g)||[]).length,1);
+  assert.match(html,/<div id="network-status"[^>]+><span id="banda-offline"/);
+  assert(!html.includes('class="banda-flotante banda-offline"'));
+  const logos=[...html.matchAll(/<svg class="logo-badge"[^>]*fill="#d92332"[^>]*>/g)];assert.equal(logos.length,2);
 });
 test('version pins match',()=>assert(src('app.js').includes(context.CACHE_VERSION)));
 function mockMount(initial){

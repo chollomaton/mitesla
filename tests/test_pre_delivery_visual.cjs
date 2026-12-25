@@ -21,6 +21,8 @@ function emitCapture(name,buffer){
       await page.route(/^https?:/,r=>{network.push(r.request().url());return r.abort()});
       await page.addInitScript(plan=>{if(location.protocol==='file:'&&!localStorage.getItem('mitesla-pre-delivery-v1'))localStorage.setItem('mitesla-pre-delivery-v1',JSON.stringify(plan));},fixture);
       await page.goto(urlIndexHtml());
+      if(name==='mobile'&&scheme==='light')emitCapture('mobile-start',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+
       if(name==='tesla'){
         await page.evaluate(()=>mostrar('ajustes'));await page.selectOption('#presentation-mode','coche');await page.reload();
         assert(!(await page.locator('#pd-open-planner').isVisible()));assert(!(await page.locator('#pre-delivery').isVisible()));
@@ -55,9 +57,14 @@ function emitCapture(name,buffer){
         // Compact review capture, with only synthetic assumptions. No cookies, tokens or history.
         await page.locator('#pd-section-charge > summary').click();
         await page.locator('#pd-section-charge').evaluate(e=>e.scrollIntoView({block:'start'}));
+        assert(await page.evaluate(()=>document.querySelector('#pd-section-charge > summary').getBoundingClientRect().top>=document.querySelector('.top').getBoundingClientRect().bottom),'sticky header must not cover section title');
+
         console.log('VISUAL_CONTRAST '+name+' '+scheme+' '+contrast.toFixed(2));
       }
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+scheme+' overflow');
+      assert(await page.evaluate(()=>{const el=document.getElementById('banda-offline');return getComputedStyle(el).position==='static' && el.closest('#network-status')!==null;}),'offline notice must not overlay content');
+      if(name==='desktop')assert(await page.locator('.nav-escritorio-marca svg.logo-badge').evaluate(e=>getComputedStyle(e).backgroundColor==='rgb(255, 255, 255)'&&e.getAttribute('fill')==='#d92332'));
+
       assert.deepEqual(errors,[]);assert(!network.some(u=>/oauth|vehicles|vehicle_data|command|\/vehiculo/i.test(u)));
       if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark')||(name==='tesla'&&scheme==='light')){
         // Small bounded JPEGs logged to the already-existing job log, no artifact storage.
@@ -76,6 +83,9 @@ function emitCapture(name,buffer){
       assert.deepEqual(Object.keys(data).sort(),['kind','version','scope','presentation','viewport','horizontalFit','secureContext','onlineSignal','standalone','serviceWorkerSupported','serviceWorkerControlled','planningStorage'].sort());
       assert.equal(data.kind,'MI_TESLA_DEVICE_CHECK');assert.equal(data.viewport.width,width);assert.equal(data.viewport.height,height);
       assert.equal(data.presentation,name==='tesla'?'tesla':'auto');
+      assert(await page.locator('#pd-device-panel').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth;}));
+      assert(await page.locator('#pd-device-check').evaluate(e=>e.getBoundingClientRect().height>=(document.body.dataset.presentation==='coche'?64:44)));
+
       assert(!JSON.stringify(data).includes('capacity'));
       assert.deepEqual(errors,[]);
       console.log('DEVICE_CHECK_PASS '+name+' '+scheme);
