@@ -23,3 +23,11 @@
 - Supuestos de cálculo exclusivamente manuales: no se fija capacidad de batería, consumo, tarifa, SOC ni potencia reales. No existe predicción de autonomía real ni curva de recarga. Presupuesto anual solo energía doméstica.
 - Exportación no constituye backup de negocio ni sincronización entre dispositivos; cambios simultáneos de pestañas no tienen una transacción global.
 - Las limitaciones del entorno impiden publicar. Mantener main y producción intactos.
+
+## 25/12/2026 — segundo checkpoint (pre-delivery 2.1)
+
+- Presupuesto anual mixto casa/carga pública, con porcentaje explícito. No supone una tarifa ni un reparto cuando faltan datos; admite 0/100% y precio cero. Las dos referencias anteriores (solo casa y gasolina) siguen disponibles.
+- Importación JSON local con formato y tamaño acotados, lista cerrada de campos, vista previa, confirmación y cancelación. No sobrescribe planes ilegibles ni admite archivos de negocio. Rechaza cambios observados entre la selección y la aplicación; no promete transacción global frente a escrituras simultáneas. Fallos de escritura preservan el plan anterior.
+- Versiones app/SW coordinadas. Sin cambios en datos.json, backend, D1, telemetría ni backup.
+- 27 comprobaciones PASS (incluidas seis del flujo de importación con DOM simulado); 28/28 seguridad, 16 pins y 9 comparaciones migración/backup PASS, test de migraciones D1 PASS. Benchmark Node y salida: evidence/unit-2026-12-25.log. No repetida la suite completa.
+- Navegador real: BLOCKED_ENV, ejecutable Chromium ausente; ampliado el harness con prueba de importación y cancelación. evidence/browser-2026-12-25.log. No certificar la experiencia visual/offline real ni publicar todavía.

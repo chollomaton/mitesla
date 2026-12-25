@@ -1,0 +1,28 @@
+PASS missing data remains unknown
+PASS charge energy, grid losses, power and cost
+PASS zero is not missing
+PASS trip reserve and negative theoretical SOC
+PASS trip exact reserve
+PASS zero distance, SOC and reserve
+PASS inverted SOC invalid for charge
+PASS annual energy includes grid losses
+PASS validation rejects null, false, NaN, infinite, negative, oversized, whitespace and unlisted keys
+PASS export/state allowlist excludes secrets and foreign fields
+PASS unknown version rejected
+PASS mixed annual tariff: 25% public and exact comparison
+PASS mixed annual tariff endpoints require only the selected source
+PASS export/import round trip and zero preservation
+PASS strict import rejects foreign files, extra fields, invalid values and future versions
+PASS DOM bindings cover complete field and checklist list
+PASS module never calls the network, canonical API or credential storage
+PASS PWA shell includes all critical scripts and no private data
+PASS cache scope excludes neighboring app assets and API
+PASS version pins match
+PASS preview and cancel do not write
+PASS apply replaces only local planning
+PASS stale import refuses concurrent edit
+PASS quota failure preserves previous plan
+PASS malformed stored plan is protected
+PASS invalid import refuses writes
+PASS actual activation preserves neighboring caches
+{"checks":27,"benchmark":{"iterations":100000,"elapsedMs":511.31,"scope":"pure calculation, Node only; not browser"}}

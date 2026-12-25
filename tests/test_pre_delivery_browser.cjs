@@ -36,6 +36,16 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
       const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-export').click()]);
       const data=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.equal(data.kind,'MI_TESLA_PLANNING_ONLY');assert.equal(data.inputs.capacity,75);
+      await page.locator('#pd-import-file').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,inputs:{...data.inputs,capacity:80}}))});
+      await page.locator('#pd-import-preview').waitFor({state:'visible'});
+      assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
+      await page.locator('#pd-import-cancel').click();
+      assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
+      await page.locator('#pd-import-file').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,inputs:{...data.inputs,capacity:80}}))});
+      await page.locator('#pd-import-apply').click();
+      assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'80');
+      await page.locator('[data-pd-input="capacity"]').fill('75');await page.locator('[data-pd-input="capacity"]').press('Tab');
+      assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
       await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
       await ctx.setOffline(true);await page.reload();await page.locator('#pre-delivery summary').click();
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');

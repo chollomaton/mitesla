@@ -10,7 +10,7 @@
   const FIELDS = Object.freeze({
     capacity:[1,150], consumption:[5,60], start:[0,100], target:[0,100],
     efficiency:[50,100], power:[0.1,350], homeRate:[0,5], publicRate:[0,5],
-    distance:[0,3000], reserve:[0,100], annualKm:[0,100000],
+    distance:[0,3000], reserve:[0,100], annualKm:[0,100000], publicShare:[0,100],
     petrolConsumption:[0,30], petrolPrice:[0,5]
   });
   const TASKS = Object.freeze([
@@ -40,6 +40,26 @@
     for (const [key] of TASKS) if (raw.checks && raw.checks[key] === true) out.checks[key] = true;
     return out;
   }
+  const MAX_IMPORT_BYTES = 16384;
+  function validatePlan(raw, imported) {
+    const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+    const allowed = imported ? ['kind','version','inputs','checks'] : ['version','inputs','checks'];
+    if (!record(raw) || raw.version !== 1 || (imported && raw.kind !== 'MI_TESLA_PLANNING_ONLY') ||
+        Object.keys(raw).some(k => !allowed.includes(k)) || !record(raw.inputs) || !record(raw.checks)) {
+      throw Error('Formato de planificación no reconocido.');
+    }
+    for (const [k,v] of Object.entries(raw.inputs)) {
+      if (typeof v !== 'number' || valid(k,v) === null) throw Error('Datos de planificación no válidos.');
+    }
+    for (const [k,v] of Object.entries(raw.checks)) {
+      if (!TASKS.some(t => t[0] === k) || typeof v !== 'boolean') throw Error('Preparativos no válidos.');
+    }
+    return clean(raw);
+  }
+  function parseImport(text) {
+    if(typeof text !== 'string' || text.length > MAX_IMPORT_BYTES) throw Error('Archivo demasiado grande.');
+    return validatePlan(JSON.parse(text),true);
+  }
   function calculate(raw) {
     const v = clean(raw).inputs;
     const has = (...keys) => keys.every(k => owns(v,k));
@@ -67,6 +87,14 @@
     if(has('annualKm','consumption','efficiency','homeRate')) o.annualEV = v.annualKm*v.consumption/100/(v.efficiency/100)*v.homeRate;
     if(has('annualKm','petrolConsumption','petrolPrice')) o.annualPetrol = v.annualKm*v.petrolConsumption/100*v.petrolPrice;
     if(owns(o,'annualEV') && owns(o,'annualPetrol')) o.annualDifference = o.annualPetrol-o.annualEV;
+    if(has('annualKm','consumption','efficiency','publicShare')) {
+      const fraction = v.publicShare/100;
+      if ((fraction === 1 || has('homeRate')) && (fraction === 0 || has('publicRate'))) {
+        const rate = (fraction === 1 ? 0 : (1-fraction)*v.homeRate) + (fraction === 0 ? 0 : fraction*v.publicRate);
+        o.annualMixed = v.annualKm*v.consumption/100/(v.efficiency/100)*rate;
+        if (owns(o,'annualPetrol')) o.annualMixedDifference = o.annualPetrol-o.annualMixed;
+      }
+    }
     return o;
   }
   function mount(doc, win) {
@@ -77,9 +105,7 @@
     function read() {
       const str = win.localStorage.getItem(KEY);
       if (str === null) return clean(null);
-      const raw = JSON.parse(str);
-      if (!raw || raw.version !== 1) throw Error('version');
-      return clean(raw);
+      return validatePlan(JSON.parse(str),false);
     }
     try { state = read(); } catch (_) {
       state = clean(null); readable = false;
@@ -87,6 +113,59 @@
     }
     const inputs = Array.from(panel.querySelectorAll('[data-pd-input]'));
     const checks = Array.from(panel.querySelectorAll('[data-pd-check]'));
+    const fileInput = doc.getElementById('pd-import-file');
+    const importPreview = doc.getElementById('pd-import-preview');
+    const importApply = doc.getElementById('pd-import-apply');
+    const importCancel = doc.getElementById('pd-import-cancel');
+    let pending = null, importGeneration = 0;
+    function clearImport() {
+      importGeneration++;
+      pending = null;
+      importPreview.hidden = true;
+      importPreview.textContent = '';
+      importApply.hidden = true;
+      importCancel.hidden = true;
+      fileInput.value = '';
+    }
+    fileInput.addEventListener('change',async () => {
+      const f = fileInput.files && fileInput.files[0];
+      clearImport();
+      const seq = importGeneration;
+      if (!f) return;
+      if (!readable) { status.textContent = 'No se puede reemplazar una planificación ilegible.'; return; }
+      try {
+        if (f.size > MAX_IMPORT_BYTES) throw Error('Archivo demasiado grande.');
+        const baseline = win.localStorage.getItem(KEY);
+        const plan = parseImport(await f.text());
+        if (seq !== importGeneration) return;
+        pending = {plan,baseline};
+        importPreview.textContent = Object.keys(plan.inputs).length + ' valores y ' + Object.keys(plan.checks).length +
+          ' preparativos completados. Aplicar sustituye solo tu planificación local, no tus datos de Mi Tesla.';
+        importPreview.hidden = false;
+        importApply.hidden = false;
+        importCancel.hidden = false;
+        status.textContent = 'Archivo válido. Aún no se ha guardado.';
+      } catch (_) {
+        if (seq !== importGeneration) return;
+        status.textContent = 'No se pudo importar: archivo de planificación inválido o ilegible.';
+      }
+    });
+    importCancel.addEventListener('click',() => {
+      clearImport(); status.textContent = 'Importación cancelada. No se han cambiado tus datos.';
+    });
+    importApply.addEventListener('click',() => {
+      if (!pending || !readable) return;
+      try {
+        if (win.localStorage.getItem(KEY) !== pending.baseline) throw Error('Conflicto');
+        win.localStorage.setItem(KEY,JSON.stringify(pending.plan));
+        state = pending.plan;
+        status.textContent = 'Planificación importada en este navegador.';
+        render();
+      } catch (_) {
+        status.textContent = 'No se importó: la planificación cambió o no pudo guardarse. Selecciona de nuevo el archivo.';
+      }
+      clearImport();
+    });
     const fmt = new Intl.NumberFormat('es-ES',{maximumFractionDigits:2});
     function render() {
       for (const el of inputs) el.value = state.inputs[el.dataset.pdInput] ?? '';
@@ -133,5 +212,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,clean,valid,calculate,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,mount});
 });
