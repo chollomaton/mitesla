@@ -11,6 +11,31 @@ let count=0;
 function test(name,fn){fn();count++;console.log('PASS '+name);}
 function calc(inputs){return p.calculate({version:1,inputs});}
 test('missing data remains unknown',()=>assert.deepEqual(calc({}),{}));
+const routineFixture={routineWeeklyKm:200,routineWeeks:48,longTripKm:900,longTripsYear:12,consumption:15,efficiency:90,power:10,homeRate:.2};
+const routinePlan=inputs=>({version:1,inputs,checks:{}});
+test('routine annual mileage separates ordinary driving from additional round trips',()=>{
+  const r=p.routineScenario(routinePlan(routineFixture));
+  assert.equal(r.status,'complete');assert.equal(r.routineAnnualKm,9600);assert.equal(r.longAnnualKm,10800);assert.equal(r.annualKm,20400);assert.equal(r.monthlyKm,1700);
+  assert.equal(r.weeklyBatteryKwh,30);assert(Math.abs(r.weeklyGridKwh-100/3)<1e-8);assert(Math.abs(r.weeklyHomeHours-10/3)<1e-8);assert(Math.abs(r.weeklyHomeCost-20/3)<1e-8);
+});
+test('routine partial input does not invent annual mileage, rates or efficiency',()=>{
+  const r=p.routineScenario(routinePlan({routineWeeklyKm:200,routineWeeks:48,consumption:15}));
+  assert.equal(r.routineAnnualKm,9600);assert.equal(r.weeklyBatteryKwh,30);assert.equal(r.annualKm,undefined);assert.equal(r.weeklyGridKwh,undefined);assert.equal(r.status,'incomplete');
+});
+test('routine explicit zero, whole counts, and annual budget limit',()=>{
+  let r=p.routineScenario(routinePlan({routineWeeklyKm:0,routineWeeks:0,longTripKm:0,longTripsYear:0,consumption:15,efficiency:90,power:10,homeRate:0}));
+  assert.equal(r.status,'complete');assert.equal(r.annualKm,0);assert.equal(r.weeklyHomeCost,0);
+  r=p.routineScenario(routinePlan({routineWeeklyKm:2000,routineWeeks:52,longTripKm:10000,longTripsYear:120}));
+  assert.equal(r.status,'overLimit');assert.equal(r.annualKm,1304000);assert.equal(r.monthlyKm,undefined);
+  assert.equal(p.valid('routineWeeks',52.5),null);assert.equal(p.valid('longTripsYear',.5),null);assert.equal(p.valid('routineWeeklyKm',.5),null);
+  assert.throws(()=>p.validatePlan(routinePlan({longTripsYear:1.5}),false));
+});
+test('routine changes round trip through export and reference without changing confirmed annual budget',()=>{
+  const plan=routinePlan({...routineFixture,annualKm:15000});
+  assert.equal(p.routineScenario(plan).annualKm,20400);assert.equal(p.calculate(plan).annualEV,500);
+  assert.deepEqual(p.parseImport(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...plan})),plan);
+  assert.deepEqual(p.planChanges(routinePlan({}),routinePlan({longTripsYear:0})),[{section:'inputs',key:'longTripsYear',before:undefined,after:0}]);
+});
 test('charge energy, grid losses, power and cost',()=>assert.deepEqual(calc({capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4}),{range:500,batteryEnergy:45,gridEnergy:50,hours:5,homeCost:10,publicCost:20}));
 test('zero is not missing',()=>assert.deepEqual(calc({capacity:75,start:50,target:50,efficiency:90,power:5,homeRate:0}),{batteryEnergy:0,gridEnergy:0,hours:0,homeCost:0}));
 test('trip reserve and negative theoretical SOC',()=>{const r=calc({distance:500,consumption:20,capacity:75,start:80,reserve:20});assert.equal(r.tripEnergy,100);assert.equal(r.extraEnergy,55);assert.equal(r.tripFeasible,false);assert(r.projectedSoc<0)});
@@ -81,7 +106,7 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.10'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.11'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
@@ -134,6 +159,25 @@ test('planner shortcut opens and focuses summary without writes; progress matche
   const m=mockMount(initial);m.act('pd-open-planner');assert.equal(m.element('pre-delivery').open,true);
   assert(m.element('pd-summary').focused);assert(m.element('pd-summary').scrolled);assert.equal(m.element('pd-progress-bar').value,1);assert.equal(m.element('pd-progress-bar').max,11);assert.equal(m.writes(),0);
 });
+test('routine budget apply is explicit, limited to annualKm, and a repeat does not write',()=>{
+  const plan={version:1,inputs:{...routineFixture,annualKm:15000},checks:{docs:true},reference:{annualKm:10000}};
+  const m=mockMount(JSON.stringify(plan));assert.equal(m.element('pd-use-annual').disabled,false);assert.equal(m.writes(),0);
+  m.act('pd-use-annual');assert.deepEqual(JSON.parse(m.store.get(p.KEY)),{...plan,inputs:{...plan.inputs,annualKm:20400}});assert.equal(m.writes(),1);
+  assert(m.element('pd-use-annual').disabled);m.act('pd-use-annual');assert.equal(m.writes(),1);assert.equal(m.store.get('mitesla-datos'),'synthetic sentinel');
+});
+test('routine budget apply rejects stale source values or a stale annual budget',()=>{
+  const plan=routinePlan({...routineFixture,annualKm:15000});
+  for(const [key,value] of [['longTripsYear',5],['annualKm',17000]]){
+    const m=mockMount(JSON.stringify(plan));const external={...plan,inputs:{...plan.inputs,[key]:value}};m.store.set(p.KEY,JSON.stringify(external));
+    m.act('pd-use-annual');assert.equal(m.writes(),0);assert.deepEqual(JSON.parse(m.store.get(p.KEY)),external);assert.match(m.element('pd-status').textContent,/Otra pestaña/);
+  }
+  const m=mockMount(JSON.stringify(plan));m.fail();m.act('pd-use-annual');assert.equal(m.writes(),0);assert.deepEqual(JSON.parse(m.store.get(p.KEY)),plan);
+});
+test('overview distinguishes unavailable data and actual zero',()=>{
+  const m=mockMount(JSON.stringify({version:1,inputs:{},checks:{docs:true}}));assert.equal(m.element('pd-overview-delivery').textContent,'1 / 11');assert.equal(m.element('pd-overview-range').textContent,'Sin datos');
+  const direct=mockMount(JSON.stringify(routinePlan({capacity:75,consumption:15,start:80,reserve:20,distance:0,routeMargin:0})));assert.equal(direct.element('pd-overview-stops').textContent,'0');
+  const corrupt=mockMount('malformed');assert.equal(corrupt.element('pd-overview-delivery').textContent,'No disponible');assert.equal(corrupt.element('pd-overview-range').textContent,'No disponible');
+});
 test('reference save and removal preserve current plan and other storage',()=>{const m=mockMount(initial);m.act('pd-reference-save');let plan=JSON.parse(m.store.get(p.KEY));assert.deepEqual(plan.reference,{capacity:75});assert.deepEqual(plan.checks,{docs:true});plan.inputs.capacity=80;m.store.set(p.KEY,JSON.stringify(plan));m.events.storage({key:p.KEY});assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,75);m.act('pd-reference-save');assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,80);m.act('pd-reference-remove');plan=JSON.parse(m.store.get(p.KEY));assert.equal(plan.reference,undefined);assert.equal(plan.inputs.capacity,80);assert.equal(m.store.get('mitesla-datos'),'synthetic sentinel');});
 test('reference save uses latest confirmed values and fails safely on quota',()=>{const m=mockMount(initial);m.store.set(p.KEY,JSON.stringify({version:1,inputs:{capacity:77},checks:{}}));m.act('pd-reference-save');assert.equal(JSON.parse(m.store.get(p.KEY)).reference.capacity,77);const before=m.store.get(p.KEY);m.fail();m.act('pd-reference-remove');assert.equal(m.store.get(p.KEY),before);});
 test('focused draft survives an unrelated storage event and merges into latest plan',()=>{
@@ -179,11 +223,11 @@ async function importFlow(){
 }
 (async()=>{await importFlow();let completed;handlers.activate({waitUntil:p=>completed=p});await completed;assert.deepEqual(deleted,['mitesla-estatica-old']);console.log('PASS actual activation preserves neighboring caches');count++;
 const input={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,distance:250,reserve:20,annualKm:15000,petrolConsumption:6,petrolPrice:1.6}};
-Object.assign(input.inputs,{routeMargin:10,routeCeiling:80,dcBatteryPower:80,homeHours:8,cheapHours:4,cheapRate:.1,publicMonthlyKwh:50,memberRate:.3,membershipFee:5,publicShare:25,insuranceAnnual:600,taxAnnual:100,maintenanceAnnual:150,parkingAnnual:0,otherAnnual:60,tireSetCost:800,tireLifeKm:40000,chargerSetup:900,deliveryExtras:100,retentionPct:90,consumptionVariation:20,sampleKm:100,sampleDriveKwh:16,sampleGridKwh:50,sampleStoredKwh:45});
-for(let i=0;i<1000;i++){p.calculate(input);p.routeScenario(input);p.homeWindow(input);p.subscriptionScenario(input);p.ownershipBudget(input);p.batterySensitivity(input);p.energyWorksheet(input);}
-const t=performance.now();for(let i=0;i<100000;i++){p.calculate(input);p.routeScenario(input);p.homeWindow(input);p.subscriptionScenario(input);p.ownershipBudget(input);p.batterySensitivity(input);p.energyWorksheet(input);}
+Object.assign(input.inputs,{routeMargin:10,routeCeiling:80,dcBatteryPower:80,homeHours:8,cheapHours:4,cheapRate:.1,publicMonthlyKwh:50,memberRate:.3,membershipFee:5,publicShare:25,insuranceAnnual:600,taxAnnual:100,maintenanceAnnual:150,parkingAnnual:0,otherAnnual:60,tireSetCost:800,tireLifeKm:40000,chargerSetup:900,deliveryExtras:100,retentionPct:90,consumptionVariation:20,sampleKm:100,sampleDriveKwh:16,sampleGridKwh:50,sampleStoredKwh:45,...routineFixture});
+for(let i=0;i<1000;i++){p.calculate(input);p.routeScenario(input);p.homeWindow(input);p.subscriptionScenario(input);p.ownershipBudget(input);p.batterySensitivity(input);p.energyWorksheet(input);p.routineScenario(input);}
+const t=performance.now();for(let i=0;i<100000;i++){p.calculate(input);p.routeScenario(input);p.homeWindow(input);p.subscriptionScenario(input);p.ownershipBudget(input);p.batterySensitivity(input);p.energyWorksheet(input);p.routineScenario(input);}
 const elapsed=Math.round((performance.now()-t)*100)/100;
 const compareInput={...input,reference:{...input.inputs,homeRate:.3,consumption:18}};const cStart=performance.now();for(let i=0;i<10000;i++)p.compareScenarios(compareInput);
 console.log(JSON.stringify({comparisonBenchmark:{iterations:10000,elapsedMs:Math.round((performance.now()-cStart)*100)/100,scope:'Node only; two scenario comparison'}}));
-console.log(JSON.stringify({checks:count,benchmark:{iterations:100000,elapsedMs:elapsed,scope:'calculate + route + home + subscription + ownership + battery + worksheet, Node only; not browser'}}));
+console.log(JSON.stringify({checks:count,benchmark:{iterations:100000,elapsedMs:elapsed,scope:'calculate + route + home + subscription + ownership + battery + worksheet + routine, Node only; not browser'}}));
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -41,6 +41,18 @@ function emitCapture(name,buffer){
         assert.equal(await page.locator('#pd-progress-bar').evaluate(e=>e.value),3);
         assert.equal(await page.locator('#pd-progress-bar').evaluate(e=>e.max),11);
         const focus=await page.locator('#pd-summary').evaluate(e=>getComputedStyle(e).outlineStyle);assert.notEqual(focus,'none');
+        assert.equal(await page.locator('#pd-overview-delivery').textContent(),'3 / 11');
+        assert.equal(await page.locator('#pd-overview-range').textContent(),'500 km');
+        assert.equal(await page.locator('#pd-overview-stops').textContent(),'Sin datos');
+        assert(await page.locator('.pd-overview button').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44&&b.scrollWidth<=b.clientWidth)));
+        if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark')){
+          await page.locator('#pd-summary').evaluate(e=>e.scrollIntoView({block:'start'}));
+          emitCapture(name+'-overview',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+        }
+        await page.locator('[data-pd-jump=budget]').focus();await page.locator('[data-pd-jump=budget]').press('Enter');
+        assert.equal(await page.evaluate(()=>document.activeElement.parentElement.id),'pd-section-budget');
+        assert(await page.locator('#pd-section-budget').evaluate(e=>e.open));
+
         for(const section of ['delivery','charge','travel','budget','maintenance','battery','compare','files']){
           const el=page.locator('#pd-section-'+section);
           if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();

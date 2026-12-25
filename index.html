@@ -523,6 +523,13 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
 #pd-progress-bar{display:block;width:100%;height:12px;accent-color:var(--ok);margin:8px 0 16px}
 .pd-panel summary{cursor:pointer;font-size:1.05rem;font-weight:700;min-height:44px;display:list-item;padding:10px 0}
 .pd-panel h3{margin:22px 0 12px}
+.pd-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 20px}
+.pd-overview button{appearance:none;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px;min-height:84px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--sunk);color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+.pd-overview button:hover{border-color:var(--acc)}
+.pd-overview-label{font-size:.85rem;line-height:1.35;color:var(--txt2);overflow-wrap:anywhere}
+.pd-overview strong{font-size:clamp(1rem,2vw,1.35rem);font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:740px){.pd-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#pd-use-annual{margin-bottom:12px}
 .pd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
 .pd-checks{display:grid;gap:4px}
 .pd-checks label{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
@@ -591,6 +598,12 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     <p>Model Y Premium · Dual Motor AWD · gris oscuro · Crossflow 19″ · interior gris zen</p>
     <p>Solo planificación local. Los valores son hipótesis, no lecturas ni recomendaciones del vehículo. No se mezclan con viajes, cargas o estadísticas reales.</p>
     <p id="pd-status" role="status">Los cambios se guardan en este navegador, no en la nube.</p>
+    <div class="pd-overview" role="group" aria-label="Resumen y acceso a los apartados de planificación">
+      <button type="button" data-pd-jump="delivery"><span class="pd-overview-label">Preparativos</span><strong id="pd-overview-delivery">0 / 11</strong></button>
+      <button type="button" data-pd-jump="charge"><span class="pd-overview-label">Autonomía teórica</span><strong id="pd-overview-range">Sin datos</strong></button>
+      <button type="button" data-pd-jump="travel"><span class="pd-overview-label">Paradas mínimas teóricas</span><strong id="pd-overview-stops">Sin datos</strong></button>
+      <button type="button" data-pd-jump="budget"><span class="pd-overview-label">Uso anual estimado</span><strong id="pd-overview-budget">Sin datos</strong></button>
+    </div>
     <details class="pd-section" id="pd-section-delivery" open><summary>Entrega</summary>
     <h3>Preparativos de entrega</h3>
     <p id="pd-progress" role="status">0 de 11 preparativos</p>
@@ -647,6 +660,26 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     <p>No consulta mapas, tráfico ni estaciones. No incluye tiempos de espera, desvíos, sesiones de carga ni límites reales del vehículo. El coste usa la eficiencia y la tarifa pública introducidas más arriba.</p>
     </details>
     <details class="pd-section" id="pd-section-budget"><summary>Costes y presupuesto</summary>
+    <h3>Uso habitual y viajes adicionales</h3>
+    <p>Calcula los kilómetros anuales separando tu semana habitual de los viajes largos. No cuentes el mismo trayecto dos veces.</p>
+    <div class="form-grid pd-grid">
+      <label>Km de una semana habitual<input type="number" inputmode="numeric" min="0" max="2000" step="1" data-pd-input="routineWeeklyKm" placeholder="Sin dato"></label>
+      <label>Semanas habituales al año<input type="number" inputmode="numeric" min="0" max="52" step="1" data-pd-input="routineWeeks" placeholder="Sin dato"></label>
+      <label>Km de cada viaje adicional (ida y vuelta completas)<input type="number" inputmode="numeric" min="0" max="10000" step="1" data-pd-input="longTripKm" placeholder="Sin dato"></label>
+      <label>Viajes adicionales al año<input type="number" inputmode="numeric" min="0" max="120" step="1" data-pd-input="longTripsYear" placeholder="Sin dato"></label>
+    </div>
+    <dl class="pd-results">
+      <div><dt>Uso habitual anual (km)</dt><dd data-pd-routine="routineAnnualKm">—</dd></div>
+      <div><dt>Viajes adicionales al año (km)</dt><dd data-pd-routine="longAnnualKm">—</dd></div>
+      <div><dt>Total anual estimado (km)</dt><dd data-pd-routine="annualKm">—</dd></div>
+      <div><dt>Media mensual (km)</dt><dd data-pd-routine="monthlyKm">—</dd></div>
+      <div><dt>Energía de batería de una semana habitual (kWh)</dt><dd data-pd-routine="weeklyBatteryKwh">—</dd></div>
+      <div><dt>Red si recargas toda esa energía en casa (kWh)</dt><dd data-pd-routine="weeklyGridKwh">—</dd></div>
+      <div><dt>Tiempo semanal en casa (h)</dt><dd data-pd-routine="weeklyHomeHours">—</dd></div>
+      <div><dt>Coste energético semanal en casa (€)</dt><dd data-pd-routine="weeklyHomeCost">—</dd></div>
+    </dl>
+    <p id="pd-routine-note" role="status"></p>
+    <button type="button" class="btn-secundario" id="pd-use-annual" disabled>Usar el total estimado en el presupuesto</button>
     <h3>Presupuesto anual</h3><div class="form-grid pd-grid"><label>Kilómetros al año<input type="number" inputmode="decimal" min="0" max="100000" step="1" data-pd-input="annualKm" placeholder="Sin dato"></label><label>Porcentaje de energía en carga pública (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="publicShare" placeholder="Sin dato"></label><label>Consumo gasolina (l/100 km)<input type="number" inputmode="decimal" min="0" max="30" step=".1" data-pd-input="petrolConsumption" placeholder="Sin dato"></label><label>Gasolina (€/l)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="petrolPrice" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Electricidad anual en casa (€)</dt><dd data-pd-result="annualEV">—</dd></div><div><dt>Gasolina anual (€)</dt><dd data-pd-result="annualPetrol">—</dd></div><div><dt>Diferencia gasolina − carga en casa (€)</dt><dd data-pd-result="annualDifference">—</dd></div><div><dt>Electricidad anual con reparto de carga (€)</dt><dd data-pd-result="annualMixed">—</dd></div><div><dt>Diferencia gasolina − carga mixta (€)</dt><dd data-pd-result="annualMixedDifference">—</dd></div></dl>
     <p>Solo energía; usa las tarifas introducidas y una eficiencia común. Excluye cuotas, seguro, mantenimiento, impuestos, depreciación y financiación.</p>
     <h3>Comparar cuota de recarga pública</h3>

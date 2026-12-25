@@ -26,12 +26,16 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       await page.goto(base+'synthetic-setup');
       await page.evaluate(async()=>{for(const name of ['discoteca-fixture','miagenda-fixture','mitesla-estatica-fixture-old']){const cache=await caches.open(name);await cache.put('/synthetic-cache-marker',new Response(name));}});
       const t=performance.now();await page.goto(base);await page.locator('#pre-delivery > summary').click();const startup=performance.now()-t;
-      for(const group of ['charge','travel','budget','maintenance','battery','compare','files'])await page.locator('#pd-section-'+group+' > summary').click();
+      await page.locator('[data-pd-jump=charge]').focus();await page.locator('[data-pd-jump=charge]').press('Enter');
+      assert(await page.locator('#pd-section-charge').evaluate(e=>e.open));
+      assert.equal(await page.evaluate(()=>document.activeElement.parentElement.id),'pd-section-charge');
+      for(const group of ['travel','budget','maintenance','battery','compare','files'])await page.locator('#pd-section-'+group+' > summary').click();
       const before=await page.evaluate(()=>localStorage.getItem('mitesla-datos'));
       for(const [k,v] of Object.entries({capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,distance:225,reserve:20})){
         const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
       }
       assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
+      assert.equal(await page.locator('#pd-overview-range').textContent(),'500 km');
       assert.equal(await page.locator('[data-pd-result="homeCost"]').textContent(),'10');
       for(const [k,v] of Object.entries({start:80,distance:455,routeMargin:10,routeCeiling:80,dcBatteryPower:80})){
         const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
@@ -53,6 +57,17 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       }
       assert.equal(await page.locator('[data-pd-budget="annualTotal"]').textContent(),new Intl.NumberFormat('es-ES').format(1835));
       assert.equal(await page.locator('[data-pd-budget="firstYear"]').textContent(),new Intl.NumberFormat('es-ES').format(2835));
+      assert.equal(await page.locator('#pd-overview-budget').textContent(),new Intl.NumberFormat('es-ES').format(1835)+' €');
+      for(const [k,v] of Object.entries({routineWeeklyKm:200,routineWeeks:48,longTripKm:900,longTripsYear:12})){
+        const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
+      }
+      assert.equal(await page.locator('[data-pd-routine="annualKm"]').textContent(),new Intl.NumberFormat('es-ES').format(20400));
+      assert.equal(await page.locator('[data-pd-input="annualKm"]').inputValue(),'15000');
+      await page.locator('#pd-use-annual').click();assert.equal(await page.locator('[data-pd-input="annualKm"]').inputValue(),'20400');
+      assert(await page.locator('#pd-use-annual').isDisabled());
+      await page.locator('[data-pd-input="annualKm"]').fill('15000');await page.locator('[data-pd-input="annualKm"]').press('Tab');
+      assert.equal(await page.locator('[data-pd-budget="annualTotal"]').textContent(),new Intl.NumberFormat('es-ES').format(1835));
+
       await page.locator('[data-pd-check="manual"]').check();
       assert.match(await page.locator('#pd-progress').textContent(),/^1 de 11/);
       await page.locator('[data-pd-check="docs"]').check();

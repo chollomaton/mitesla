@@ -18,8 +18,10 @@
     parkingAnnual:[0,30000], otherAnnual:[0,30000], tireSetCost:[0,10000], tireLifeKm:[1,200000],
     chargerSetup:[0,50000], deliveryExtras:[0,50000],
     retentionPct:[0,100], consumptionVariation:[0,80],
-    sampleKm:[0,3000], sampleDriveKwh:[0,2000], sampleGridKwh:[0,2000], sampleStoredKwh:[0,2000]
+    sampleKm:[0,3000], sampleDriveKwh:[0,2000], sampleGridKwh:[0,2000], sampleStoredKwh:[0,2000],
+    routineWeeklyKm:[0,2000], routineWeeks:[0,52], longTripKm:[0,10000], longTripsYear:[0,120]
   });
+  const ROUTINE_KEYS = Object.freeze(['routineWeeklyKm','routineWeeks','longTripKm','longTripsYear']);
   const TASKS = Object.freeze([
     ['docs','Revisar documentación y fecha de entrega'],
     ['insurance','Confirmar seguro y fecha de alta'],
@@ -39,7 +41,7 @@
     if (!owns(FIELDS,key) || value === '' || value === null || value === undefined ||
         (typeof value !== 'number' && typeof value !== 'string')) return null;
     const n = Number(value);
-    return String(value).trim() && Number.isFinite(n) && n >= FIELDS[key][0] && n <= FIELDS[key][1] ? n : null;
+    return String(value).trim() && Number.isFinite(n) && (!ROUTINE_KEYS.includes(key) || Number.isInteger(n)) && n >= FIELDS[key][0] && n <= FIELDS[key][1] ? n : null;
   }
   function cleanInputs(source) {
     const out = {};
@@ -187,6 +189,28 @@
         o.annualMixed = v.annualKm*v.consumption/100/(v.efficiency/100)*rate;
         if (owns(o,'annualPetrol')) o.annualMixedDifference = o.annualPetrol-o.annualMixed;
       }
+    }
+    return o;
+  }
+  // Ordinary weekly driving and additional long trips (their complete round-trip distance).
+  // Never infer annual use or overwrite a manually saved budget without explicit confirmation.
+  function routineScenario(raw) {
+    const v = clean(raw).inputs, has = (...keys) => keys.every(key=>owns(v,key));
+    const o = {status:'incomplete'};
+    if (has('routineWeeklyKm','routineWeeks')) o.routineAnnualKm = v.routineWeeklyKm*v.routineWeeks;
+    if (has('longTripKm','longTripsYear')) o.longAnnualKm = v.longTripKm*v.longTripsYear;
+    if (has('routineWeeklyKm','consumption')) {
+      o.weeklyBatteryKwh = v.routineWeeklyKm*v.consumption/100;
+      if (has('efficiency')) {
+        o.weeklyGridKwh = o.weeklyBatteryKwh/(v.efficiency/100);
+        if (has('power')) o.weeklyHomeHours = o.weeklyGridKwh/v.power;
+        if (has('homeRate')) o.weeklyHomeCost = o.weeklyGridKwh*v.homeRate;
+      }
+    }
+    if (owns(o,'routineAnnualKm') && owns(o,'longAnnualKm')) {
+      o.annualKm = o.routineAnnualKm+o.longAnnualKm;
+      o.status = valid('annualKm',o.annualKm) === null ? 'overLimit' : 'complete';
+      if (o.status === 'complete') o.monthlyKm = o.annualKm/12;
     }
     return o;
   }
@@ -405,6 +429,17 @@
       summary.focus({preventScroll:true});
       summary.scrollIntoView({block:'start',behavior:'auto'});
     });
+    for (const button of panel.querySelectorAll('[data-pd-jump]')) {
+      button.addEventListener('click',() => {
+        if (doc.body?.dataset.presentation === 'coche') return;
+        const section = doc.getElementById('pd-section-'+button.dataset.pdJump);
+        if (!section) return;
+        panel.open = true; section.open = true;
+        const heading = section.querySelector(':scope > summary');
+        heading.focus({preventScroll:true});
+        heading.scrollIntoView({block:'start',behavior:'auto'});
+      });
+    }
     let state, readable = true;
     const status = doc.getElementById('pd-status');
     function read() {
@@ -519,6 +554,18 @@
         stopsNeeded:'Mínimo teórico de paradas. No indica ubicación ni disponibilidad de cargadores.'
       };
       doc.getElementById('pd-route-note').textContent = routeMessages[route.status];
+      const routine = routineScenario(state);
+      for (const el of panel.querySelectorAll('[data-pd-routine]')) {
+        const val = routine[el.dataset.pdRoutine];
+        el.textContent = Number.isFinite(val) ? fmt.format(val) : '—';
+      }
+      const useAnnual = doc.getElementById('pd-use-annual');
+      useAnnual.disabled = !readable || routine.status !== 'complete' || state.inputs.annualKm === routine.annualKm;
+      const routineMessages = {incomplete:'Completa los cuatro datos. Si no haces viajes adicionales, indica cero.',
+        overLimit:'El resultado supera los 100.000 km/año admitidos por el presupuesto. Revisa las distancias.',
+        complete:state.inputs.annualKm === routine.annualKm ? 'El presupuesto ya utiliza estos kilómetros.' :
+          'Estimación lista. Aplicarla cambia únicamente los kilómetros anuales del presupuesto.'};
+      doc.getElementById('pd-routine-note').textContent = routineMessages[routine.status];
       const home = homeWindow(state);
       const tariff = subscriptionScenario(state);
       for (const [selector,result] of [['[data-pd-home]',home],['[data-pd-subscription]',tariff]]) {
@@ -554,6 +601,14 @@
       doc.getElementById('pd-budget-note').textContent = budget.status === 'complete'
         ? 'Presupuesto anual completo según tus supuestos. ' + (owns(budget,'firstYear') ? 'El primer año incluye instalación y extras.' : 'Completa instalación y extras para estimar el primer año.')
         : 'Completa el presupuesto energético mixto, los gastos fijos y la previsión de neumáticos. Introduce 0 solo para gastos que no correspondan.';
+      const metric = (id,val,suffix='') => {
+        doc.getElementById(id).textContent = !readable ? 'No disponible' :
+          Number.isFinite(val) ? fmt.format(val)+suffix : 'Sin datos';
+      };
+      doc.getElementById('pd-overview-delivery').textContent = readable ? completed+' / '+TASKS.length : 'No disponible';
+      metric('pd-overview-range',out.range,' km');
+      metric('pd-overview-stops',route.stops);
+      metric('pd-overview-budget',budget.annualTotal,' €');
       const sensitivity = batterySensitivity(state), worksheet = energyWorksheet(state);
       for (const [selector,result,attr] of [['[data-pd-battery]',sensitivity,'pdBattery'],['[data-pd-worksheet]',worksheet,'pdWorksheet']]) {
         for (const el of panel.querySelectorAll(selector)) {
@@ -634,6 +689,15 @@
         status.textContent = 'Planificación local ilegible; no se sobrescribirá.';
       }
     });
+    doc.getElementById('pd-use-annual').addEventListener('click',() => {
+      const expected = routineScenario(state);
+      if (!readable || expected.status !== 'complete' || state.inputs.annualKm === expected.annualKm) return;
+      const previous = {...state.inputs};
+      update(latest => {
+        if ([...ROUTINE_KEYS,'annualKm'].some(key=>latest.inputs[key] !== previous[key])) return false;
+        latest.inputs.annualKm = expected.annualKm;
+      });
+    });
     doc.getElementById('pd-reference-save').addEventListener('click',() => update(s => {
       if (!Object.keys(s.inputs).length) throw Error('Sin supuestos');
       s.reference = {...s.inputs};
@@ -684,5 +748,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,planChanges,importPreviewText,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,planChanges,importPreviewText,calculate,routeScenario,routineScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
 });
