@@ -527,6 +527,16 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
 .pd-results div{padding:12px;background:var(--sunk);border-radius:12px;min-width:0}
 .pd-results dt{font-size:.875rem;color:var(--txt2);overflow-wrap:anywhere}
 .pd-results dd{margin:4px 0 0;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ .pd-section{border-top:1px solid var(--line);padding:4px 0 12px}
+.pd-section>summary{font-size:1rem}
+.pd-section>h3:first-of-type{margin-top:8px}
+.pd-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pd-actions button{min-height:44px;max-width:100%;white-space:normal}
+.pd-comparison{border-collapse:collapse;table-layout:fixed;width:100%;font-size:.84rem;margin:14px 0}
+.pd-comparison caption{text-align:left;color:var(--txt2);padding:8px 0}
+.pd-comparison th,.pd-comparison td{padding:9px 3px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;vertical-align:top}
+.pd-comparison th:first-child{width:37%;text-align:left}
+.pd-comparison td,.pd-comparison thead th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .pd-panel [hidden]{display:none!important}
 .pd-panel summary:focus-visible,.pd-panel input:focus-visible,.pd-panel button:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
 </style>
@@ -575,9 +585,12 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     <summary>Planificar la entrega y el uso de mi Tesla</summary>
     <p>Model Y Premium · Dual Motor AWD · gris oscuro · Crossflow 19″ · interior gris zen</p>
     <p>Solo planificación local. Los valores son hipótesis, no lecturas ni recomendaciones del vehículo. No se mezclan con viajes, cargas o estadísticas reales.</p>
+    <details class="pd-section" id="pd-section-delivery" open><summary>Entrega</summary>
     <h3>Preparativos de entrega</h3>
     <p id="pd-progress" role="status">0 de 11 preparativos</p>
     <div class="pd-checks"><label><input type="checkbox" data-pd-check="docs"> Documentación y fecha de entrega</label><label><input type="checkbox" data-pd-check="insurance"> Seguro y fecha de alta</label><label><input type="checkbox" data-pd-check="charge"> Instalación y tarifa doméstica</label><label><input type="checkbox" data-pd-check="inspect"> Carrocería, interior, llantas y accesorios</label><label><input type="checkbox" data-pd-check="keys"> Llaves y acceso</label><label><input type="checkbox" data-pd-check="privacy"> Permisos y privacidad</label><label><input type="checkbox" data-pd-check="physical"> Comprobar iPhone y pantalla Tesla (aparcado)</label></div>
+    </details>
+    <details class="pd-section" id="pd-section-charge"><summary>Autonomía y carga</summary>
     <h3>Escenario de autonomía y carga</h3>
     <div class="form-grid pd-grid"><label>Capacidad útil supuesta (kWh)<input type="number" inputmode="decimal" min="1" max="150" step=".1" data-pd-input="capacity" placeholder="Sin dato"></label><label>Consumo supuesto (kWh/100 km)<input type="number" inputmode="decimal" min="5" max="60" step=".1" data-pd-input="consumption" placeholder="Sin dato"></label><label>SOC inicial (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="start" placeholder="Sin dato"></label><label>SOC objetivo (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="target" placeholder="Sin dato"></label><label>Eficiencia de carga (%)<input type="number" inputmode="decimal" min="50" max="100" step="1" data-pd-input="efficiency" placeholder="Sin dato"></label><label>Potencia media de red (kW)<input type="number" inputmode="decimal" min="0.1" max="350" step=".1" data-pd-input="power" placeholder="Sin dato"></label><label>Tarifa casa (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="homeRate" placeholder="Sin dato"></label><label>Tarifa pública (€/kWh)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="publicRate" placeholder="Sin dato"></label></div>
     <p id="pd-charge-note" role="status"></p><dl class="pd-results"><div><dt>Autonomía teórica (km)</dt><dd data-pd-result="range">—</dd></div><div><dt>Energía de batería (kWh)</dt><dd data-pd-result="batteryEnergy">—</dd></div><div><dt>Energía de red (kWh)</dt><dd data-pd-result="gridEnergy">—</dd></div><div><dt>Tiempo teórico (h)</dt><dd data-pd-result="hours">—</dd></div><div><dt>Casa (€)</dt><dd data-pd-result="homeCost">—</dd></div><div><dt>Carga pública (€)</dt><dd data-pd-result="publicCost">—</dd></div></dl>
@@ -602,6 +615,8 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     </dl>
     <p id="pd-home-note" role="status"></p>
     <p>Usa la potencia media de red y tarifa casa anteriores. Prioriza matemáticamente la franja más económica; no asigna horas concretas ni comprueba límites de la instalación.</p>
+    </details>
+    <details class="pd-section" id="pd-section-travel"><summary>Viajes</summary>
     <h3>Plan de viaje</h3><div class="form-grid pd-grid"><label>Distancia del viaje (km)<input type="number" inputmode="decimal" min="0" max="3000" step="1" data-pd-input="distance" placeholder="Sin dato"></label><label>Reserva al llegar (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="reserve" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Energía del viaje (kWh)</dt><dd data-pd-result="tripEnergy">—</dd></div><div><dt>SOC teórico al llegar (%)</dt><dd data-pd-result="projectedSoc">—</dd></div><div><dt>Energía adicional para reserva (kWh)</dt><dd data-pd-result="extraEnergy">—</dd></div></dl><p id="pd-trip-note" role="status"></p>
     <h3>Viaje con margen y paradas</h3>
     <p>Simula condiciones de mayor consumo (frío, viento, velocidad o desnivel). Mantiene la reserva en cada parada y al llegar, siempre en hipótesis.</p>
@@ -623,6 +638,8 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     </dl>
     <p id="pd-route-note" role="status"></p>
     <p>No consulta mapas, tráfico ni estaciones. No incluye tiempos de espera, desvíos, sesiones de carga ni límites reales del vehículo. El coste usa la eficiencia y la tarifa pública introducidas más arriba.</p>
+    </details>
+    <details class="pd-section" id="pd-section-budget"><summary>Costes y presupuesto</summary>
     <h3>Presupuesto anual</h3><div class="form-grid pd-grid"><label>Kilómetros al año<input type="number" inputmode="decimal" min="0" max="100000" step="1" data-pd-input="annualKm" placeholder="Sin dato"></label><label>Porcentaje de energía en carga pública (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="publicShare" placeholder="Sin dato"></label><label>Consumo gasolina (l/100 km)<input type="number" inputmode="decimal" min="0" max="30" step=".1" data-pd-input="petrolConsumption" placeholder="Sin dato"></label><label>Gasolina (€/l)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="petrolPrice" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Electricidad anual en casa (€)</dt><dd data-pd-result="annualEV">—</dd></div><div><dt>Gasolina anual (€)</dt><dd data-pd-result="annualPetrol">—</dd></div><div><dt>Diferencia gasolina − carga en casa (€)</dt><dd data-pd-result="annualDifference">—</dd></div><div><dt>Electricidad anual con reparto de carga (€)</dt><dd data-pd-result="annualMixed">—</dd></div><div><dt>Diferencia gasolina − carga mixta (€)</dt><dd data-pd-result="annualMixedDifference">—</dd></div></dl>
     <p>Solo energía; usa las tarifas introducidas y una eficiencia común. Excluye cuotas, seguro, mantenimiento, impuestos, depreciación y financiación.</p>
     <h3>Comparar cuota de recarga pública</h3>
@@ -667,6 +684,8 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     </dl>
     <p id="pd-budget-note" role="status"></p>
     <p>La reserva de neumáticos distribuye el coste según kilómetros estimados; no predice desgaste ni fecha de sustitución. Sin financiación, depreciación, precio del coche ni previsión de averías. Si usas cuota de recarga, introduce su tarifa efectiva en el presupuesto energético y la cuota en otros gastos.</p>
+    </details>
+    <details class="pd-section" id="pd-section-maintenance"><summary>Mantenimiento</summary>
     <h3>Preparar mantenimiento</h3>
     <div class="pd-checks">
       <label><input type="checkbox" data-pd-check="manual"> Documentación, garantía y recomendaciones de mantenimiento</label>
@@ -675,6 +694,26 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
       <label><input type="checkbox" data-pd-check="chargingCheck"> Confirmar instalación y recarga con profesional autorizado</label>
     </div>
     <p>Preparativos personales, no instrucciones de mantenimiento ni recordatorios oficiales del vehículo.</p>
+    </details>
+    <details class="pd-section" id="pd-section-compare"><summary>Comparar escenarios</summary>
+      <p id="pd-compare-note" role="status"></p>
+      <div class="pd-actions"><button type="button" class="btn-secundario" id="pd-reference-save">Guardar escenario actual como referencia</button><button type="button" class="btn-secundario" id="pd-reference-remove" disabled>Eliminar referencia</button></div>
+      <table class="pd-comparison"><caption>Comparación de resultados estimados</caption><thead><tr><th scope="col">Estimación</th><th scope="col">Referencia</th><th scope="col">Actual</th><th scope="col">Diferencia</th></tr></thead><tbody>
+      <tr><th scope="row">Autonomía (km)</th><td data-pd-compare="range:reference">—</td><td data-pd-compare="range:current">—</td><td data-pd-compare="range:delta">—</td></tr>
+      <tr><th scope="row">Recarga (kWh red)</th><td data-pd-compare="gridEnergy:reference">—</td><td data-pd-compare="gridEnergy:current">—</td><td data-pd-compare="gridEnergy:delta">—</td></tr>
+      <tr><th scope="row">Recarga (h)</th><td data-pd-compare="hours:reference">—</td><td data-pd-compare="hours:current">—</td><td data-pd-compare="hours:delta">—</td></tr>
+      <tr><th scope="row">Casa (€)</th><td data-pd-compare="homeCost:reference">—</td><td data-pd-compare="homeCost:current">—</td><td data-pd-compare="homeCost:delta">—</td></tr>
+      <tr><th scope="row">Viaje con margen (kWh)</th><td data-pd-compare="routeEnergy:reference">—</td><td data-pd-compare="routeEnergy:current">—</td><td data-pd-compare="routeEnergy:delta">—</td></tr>
+      <tr><th scope="row">Paradas mínimas</th><td data-pd-compare="stops:reference">—</td><td data-pd-compare="stops:current">—</td><td data-pd-compare="stops:delta">—</td></tr>
+      <tr><th scope="row">Recarga ruta (€)</th><td data-pd-compare="routeCost:reference">—</td><td data-pd-compare="routeCost:current">—</td><td data-pd-compare="routeCost:delta">—</td></tr>
+      <tr><th scope="row">Energía anual (€)</th><td data-pd-compare="annualMixed:reference">—</td><td data-pd-compare="annualMixed:current">—</td><td data-pd-compare="annualMixed:delta">—</td></tr>
+      <tr><th scope="row">Uso anual (€)</th><td data-pd-compare="annualTotal:reference">—</td><td data-pd-compare="annualTotal:current">—</td><td data-pd-compare="annualTotal:delta">—</td></tr>
+      <tr><th scope="row">Uso (€/km)</th><td data-pd-compare="perKm:reference">—</td><td data-pd-compare="perKm:current">—</td><td data-pd-compare="perKm:delta">—</td></tr>
+      <tr><th scope="row">Primer año + extras (€)</th><td data-pd-compare="firstYear:reference">—</td><td data-pd-compare="firstYear:current">—</td><td data-pd-compare="firstYear:delta">—</td></tr>
+      </tbody></table>
+      <button type="button" class="btn-secundario" id="pd-report" disabled>Exportar informe comparativo (.txt)</button>
+    </details>
+    <details class="pd-section" id="pd-section-files"><summary>Guardar y recuperar planificación</summary>
     <button type="button" class="btn-secundario" id="pd-export">Exportar planificación local</button>
     <div class="form-grid" style="margin-top:12px">
       <label>Recuperar planificación exportada<input id="pd-import-file" type="file" accept=".json,application/json"></label>
@@ -682,6 +721,7 @@ body[data-presentation="coche"] #toast{left:50%;bottom:128px}
     <p id="pd-import-preview" role="status" hidden></p>
     <button type="button" class="btn-primario" id="pd-import-apply" hidden>Reemplazar planificación local</button>
     <button type="button" class="btn-secundario" id="pd-import-cancel" hidden>Cancelar importación</button>
+    </details>
     <p id="pd-status" role="status">Los cambios se guardan en este navegador, no en la nube.</p>
   </details>
 

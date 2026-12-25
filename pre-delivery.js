@@ -39,12 +39,21 @@
     const n = Number(value);
     return String(value).trim() && Number.isFinite(n) && n >= FIELDS[key][0] && n <= FIELDS[key][1] ? n : null;
   }
+  function cleanInputs(source) {
+    const out = {};
+    for (const key of Object.keys(FIELDS)) {
+      const n = valid(key,source && source[key]);
+      if (n !== null) out[key] = n;
+    }
+    return out;
+  }
   function clean(raw) {
     const out = {version:1, inputs:{}, checks:{}};
     if (!raw || raw.version !== 1) return out;
-    for (const key of Object.keys(FIELDS)) {
-      const n = valid(key,raw.inputs && raw.inputs[key]);
-      if (n !== null) out.inputs[key] = n;
+    out.inputs = cleanInputs(raw.inputs);
+    if (raw.reference && typeof raw.reference === 'object' && !Array.isArray(raw.reference)) {
+      const reference = cleanInputs(raw.reference);
+      if (Object.keys(reference).length) out.reference = reference;
     }
     for (const [key] of TASKS) if (raw.checks && raw.checks[key] === true) out.checks[key] = true;
     return out;
@@ -52,13 +61,19 @@
   const MAX_IMPORT_BYTES = 16384;
   function validatePlan(raw, imported) {
     const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-    const allowed = imported ? ['kind','version','inputs','checks'] : ['version','inputs','checks'];
+    const allowed = imported ? ['kind','version','inputs','checks','reference'] : ['version','inputs','checks','reference'];
     if (!record(raw) || raw.version !== 1 || (imported && raw.kind !== 'MI_TESLA_PLANNING_ONLY') ||
         Object.keys(raw).some(k => !allowed.includes(k)) || !record(raw.inputs) || !record(raw.checks)) {
       throw Error('Formato de planificación no reconocido.');
     }
     for (const [k,v] of Object.entries(raw.inputs)) {
       if (typeof v !== 'number' || valid(k,v) === null) throw Error('Datos de planificación no válidos.');
+    }
+    if (owns(raw,'reference')) {
+      if (!record(raw.reference) || !Object.keys(raw.reference).length) throw Error('Referencia no válida.');
+      for (const [k,v] of Object.entries(raw.reference)) {
+        if (typeof v !== 'number' || valid(k,v) === null) throw Error('Referencia no válida.');
+      }
     }
     for (const [k,v] of Object.entries(raw.checks)) {
       if (!TASKS.some(t => t[0] === k) || typeof v !== 'boolean') throw Error('Preparativos no válidos.');
@@ -209,6 +224,34 @@
     }
     return o;
   }
+  const COMPARISON = Object.freeze([
+    ['range','Autonomía teórica (km)'],['gridEnergy','Energía de recarga (kWh red)'],
+    ['hours','Tiempo de recarga (h)'],['homeCost','Recarga doméstica (€)'],
+    ['routeEnergy','Energía de viaje con margen (kWh)'],['stops','Paradas mínimas en ruta'],
+    ['routeCost','Recarga energética en ruta (€)'],['annualMixed','Energía anual mixta (€)'],
+    ['annualTotal','Presupuesto anual de uso (€)'],['perKm','Coste de uso (€/km)'],
+    ['firstYear','Primer año de uso + gastos iniciales (€)']
+  ]);
+  function comparisonMetrics(inputs) {
+    const plan = {version:1,inputs};
+    const a = calculate(plan), r = routeScenario(plan), b = ownershipBudget(plan);
+    const metrics = {...a,routeEnergy:r.energy,stops:r.stops,routeCost:r.publicChargeCost,...b};
+    return Object.fromEntries(COMPARISON.filter(([k])=>Number.isFinite(metrics[k])).map(([k])=>[k,metrics[k]]));
+  }
+  function compareScenarios(raw) {
+    const state = clean(raw), current = comparisonMetrics(state.inputs);
+    const reference = state.reference ? comparisonMetrics(state.reference) : {};
+    return COMPARISON.map(([key,label])=>({key,label,current:current[key],reference:reference[key],
+      delta:owns(current,key) && owns(reference,key) ? current[key]-reference[key] : undefined}));
+  }
+  function comparisonReport(raw) {
+    const fmt = new Intl.NumberFormat('es-ES',{maximumFractionDigits:4,useGrouping:false});
+    const cell = value => Number.isFinite(value) ? fmt.format(value) : 'Sin dato';
+    return ['MI TESLA — Comparación de planificación local',
+      'Estimaciones, no lecturas del coche. Diferencia = actual menos referencia.',
+      'No es una garantía de alcance, tarifa ni coste. Para conservar todos los supuestos, exporta también el JSON de planificación.', '',
+      ...compareScenarios(raw).map(row=>row.label+' | Referencia: '+cell(row.reference)+' | Actual: '+cell(row.current)+' | Diferencia: '+cell(row.delta)), ''].join('\n');
+  }
   function mount(doc, win) {
     const panel = doc.getElementById('pre-delivery');
     if (!panel) return;
@@ -252,7 +295,7 @@
         if (seq !== importGeneration) return;
         pending = {plan,baseline};
         importPreview.textContent = Object.keys(plan.inputs).length + ' valores y ' + Object.keys(plan.checks).length +
-          ' preparativos completados. Aplicar sustituye solo tu planificación local, no tus datos de Mi Tesla.';
+          ' preparativos completados. ' + (plan.reference ? 'Incluye referencia de comparación. ' : 'Sin referencia de comparación. ') + 'Aplicar sustituye solo tu planificación local, no tus datos de Mi Tesla.';
         importPreview.hidden = false;
         importApply.hidden = false;
         importCancel.hidden = false;
@@ -339,6 +382,19 @@
       doc.getElementById('pd-budget-note').textContent = budget.status === 'complete'
         ? 'Presupuesto anual completo según tus supuestos. ' + (owns(budget,'firstYear') ? 'El primer año incluye instalación y extras.' : 'Completa instalación y extras para estimar el primer año.')
         : 'Completa el presupuesto energético mixto, los gastos fijos y la previsión de neumáticos. Introduce 0 solo para gastos que no correspondan.';
+      const rows = new Map(compareScenarios(state).map(row=>[row.key,row]));
+      for (const el of panel.querySelectorAll('[data-pd-compare]')) {
+        const [key,column] = el.dataset.pdCompare.split(':');
+        const value = rows.get(key)?.[column];
+        el.textContent = Number.isFinite(value) ? (key === 'perKm' ? new Intl.NumberFormat('es-ES',{maximumFractionDigits:4}).format(value) : fmt.format(value)) : '—';
+      }
+      doc.getElementById('pd-reference-save').textContent = state.reference ? 'Sustituir referencia por escenario actual' : 'Guardar escenario actual como referencia';
+      doc.getElementById('pd-reference-save').disabled = !readable || !Object.keys(state.inputs).length;
+      doc.getElementById('pd-reference-remove').disabled = !readable || !state.reference;
+      doc.getElementById('pd-report').disabled = !readable || !state.reference;
+      doc.getElementById('pd-compare-note').textContent = state.reference
+        ? 'Referencia guardada: '+Object.keys(state.reference).length+' supuestos. Modifica los campos del escenario actual para comparar. Diferencia = actual menos referencia.'
+        : 'Guarda el escenario actual como referencia. Las celdas sin datos suficientes quedan vacías.';
       doc.getElementById('pd-charge-note').textContent = owns(state.inputs,'start') && owns(state.inputs,'target') && state.inputs.target < state.inputs.start ? 'El SOC objetivo debe ser igual o mayor que el inicial.' : '';
     }
     function update(fn) {
@@ -364,14 +420,26 @@
       if(e.key !== KEY && e.key !== null) return;
       try { state = read(); readable = true; render(); } catch (_) { readable = false; status.textContent = 'Planificación local ilegible; no se sobrescribirá.'; }
     });
+    doc.getElementById('pd-reference-save').addEventListener('click',() => update(s => {
+      if (!Object.keys(s.inputs).length) throw Error('Sin supuestos');
+      s.reference = {...s.inputs};
+    }));
+    doc.getElementById('pd-reference-remove').addEventListener('click',() => update(s => { delete s.reference; }));
+    function download(blob,name) {
+      const url = win.URL.createObjectURL(blob);
+      const a = doc.createElement('a'); a.href = url; a.download = name;
+      doc.body.appendChild(a); a.click(); a.remove(); win.setTimeout(() => win.URL.revokeObjectURL(url),1000);
+    }
+    doc.getElementById('pd-report').addEventListener('click',() => {
+      if (!readable || !state.reference) return;
+      download(new Blob([comparisonReport(state)],{type:'text/plain;charset=utf-8'}),'mi-tesla-comparacion.txt');
+    });
     doc.getElementById('pd-export').addEventListener('click',() => {
       if(!readable) { status.textContent = 'No se puede exportar una planificación ilegible.'; return; }
       const blob = new Blob([JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...state},null,2)],{type:'application/json'});
-      const url = win.URL.createObjectURL(blob);
-      const a = doc.createElement('a'); a.href = url; a.download = 'mi-tesla-planificacion.json';
-      doc.body.appendChild(a); a.click(); a.remove(); win.setTimeout(() => win.URL.revokeObjectURL(url),1000);
+      download(blob,'mi-tesla-planificacion.json');
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,COMPARISON,compareScenarios,comparisonReport,mount});
 });

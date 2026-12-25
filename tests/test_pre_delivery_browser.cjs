@@ -23,7 +23,8 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       const errors=[];const network=[];
       await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():(network.push(r.request().url()),r.abort()));
       const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
-      const t=performance.now();await page.goto(base);await page.locator('#pre-delivery summary').click();const startup=performance.now()-t;
+      const t=performance.now();await page.goto(base);await page.locator('#pre-delivery > summary').click();const startup=performance.now()-t;
+      for(const group of ['charge','travel','budget','maintenance','compare','files'])await page.locator('#pd-section-'+group+' > summary').click();
       const before=await page.evaluate(()=>localStorage.getItem('mitesla-datos'));
       for(const [k,v] of Object.entries({capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,distance:225,reserve:20})){
         const el=page.locator('[data-pd-input="'+k+'"]');await el.fill(String(v));await el.press('Tab');
@@ -56,8 +57,16 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       assert.match(await page.locator('#pd-progress').textContent(),/^2 de 11/);
       assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow');
+      await page.locator('#pd-reference-save').click();
+      assert.equal(await page.locator('[data-pd-compare="range:reference"]').textContent(),'500');
+      await page.locator('[data-pd-input="consumption"]').fill('20');await page.locator('[data-pd-input="consumption"]').press('Tab');
+      assert.equal(await page.locator('[data-pd-compare="range:current"]').textContent(),'375');
+      assert.equal(await page.locator('[data-pd-compare="range:delta"]').textContent(),'-125');
+      const [report]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-report').click()]);
+      assert.match(await fs.readFile(await report.path(),'utf8'),/Referencia: 500.*Actual: 375.*Diferencia: -125/);
+      await page.locator('[data-pd-input="consumption"]').fill('15');await page.locator('[data-pd-input="consumption"]').press('Tab');
       const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-export').click()]);
-      const data=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.equal(data.kind,'MI_TESLA_PLANNING_ONLY');assert.equal(data.inputs.capacity,75);
+      const data=JSON.parse(await fs.readFile(await download.path(),'utf8'));assert.equal(data.kind,'MI_TESLA_PLANNING_ONLY');assert.equal(data.inputs.capacity,75);assert.equal(data.reference.capacity,75);assert.equal(data.reference.consumption,15);
       await page.locator('#pd-import-file').setInputFiles({name:'plan.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...data,inputs:{...data.inputs,capacity:80}}))});
       await page.locator('#pd-import-preview').waitFor({state:'visible'});
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
@@ -69,7 +78,7 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       await page.locator('[data-pd-input="capacity"]').fill('75');await page.locator('[data-pd-input="capacity"]').press('Tab');
       assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-datos')),before);
       await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
-      await ctx.setOffline(true);await page.reload();await page.locator('#pre-delivery summary').click();
+      await ctx.setOffline(true);await page.reload();await page.locator('#pre-delivery > summary').click();await page.locator('#pd-section-charge > summary').click();await page.locator('#pd-section-compare > summary').click();assert.equal(await page.locator('[data-pd-compare="range:reference"]').textContent(),'500');
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
       assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
       assert.deepEqual(errors,[]);assert(!network.some(u=>/oauth|vehicles|vehicle_data|command/i.test(u)));
