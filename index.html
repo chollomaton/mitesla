@@ -510,6 +510,9 @@ body[data-presentation="coche"] .polish-note{font-size:20px;padding:32px}
 body[data-presentation="coche"] button,body[data-presentation="coche"] input,body[data-presentation="coche"] select,body[data-presentation="coche"] summary{min-height:64px;font-size:18px}
 body[data-presentation="coche"] #vista-dashboard>:not(.hero):not(#no-car-welcome){display:none}
 body[data-presentation="coche"] #toast{left:50%;bottom:128px}
+/* Keep both status banners above the taller Tesla navigation, including desktop-sized displays. */
+body[data-presentation="coche"] .banda-flotante{bottom:calc(120px + env(safe-area-inset-bottom))}
+.banda-offline{pointer-events:none}
 @media(max-width:700px){
  body[data-presentation="coche"] .wrap{padding:16px}
  body[data-presentation="coche"] .nav-coche{gap:2px;padding-left:8px;padding-right:8px}

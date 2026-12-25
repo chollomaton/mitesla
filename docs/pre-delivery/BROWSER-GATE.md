@@ -17,3 +17,9 @@ Se propone un job limitado a `pre-delivery-v2` en un ejecutor estándar `ubuntu-
 
 ### Primer intento CI
 Run `51759352030`, commit `8d85544395ba306a1edebda5da6e52c0ff059bee`: checkout/setup/npm ci ejecutados; instalación Chromium falló porque `ubuntu-latest` resolvió Ubuntu 26.04, no compatible con Playwright 1.56.0. No se ejecutó ninguna prueba de aplicación. Se fija runner estándar Ubuntu 24.04, manteniendo Playwright y dependencias bloqueadas, y se reintenta en la misma rama.
+
+### Segundo intento CI — navegador real conseguido
+Run `51759492349`, commit `6b7483b6eb3e566528522aaef3299a4dd1abb9a9`, job `160011089710`: instalación PASS; navegador específico PASS (móvil 597 ms, escritorio 1099 ms, offline/SW real, perfiles sintéticos); regresión 48/53 PASS, 5 FAIL; backup 19/19 y contrato remoto simulado 12/12 PASS. No se certifica integralmente ese commit. El espacio de red aislado se mantuvo.
+- Corrección de producto 2.6.1: banner offline fuera del área de navegación Tesla; banner informativo no intercepta pulsaciones.
+- Correcciones de fixtures: tres suites de mapas reciben teselas sintéticas por URL exacta y verifican peticiones; siguen rechazando errores inesperados. La prueba legacy de GitHub simula explícitamente LEGACY y una señal online, y añade el rechazo de PUT en CANONICAL. No se relajan guardas de producto. La prueba de modo coche verifica geometría y navegación offline; se simula la señal de restauración solo si la red física aislada no ofrece esa señal.
+- Los resultados del commit anterior no certifican estas correcciones. Requieren nueva ejecución.

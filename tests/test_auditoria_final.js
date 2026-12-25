@@ -1,3 +1,4 @@
+const { mockMapTiles } = require('./helpers/map-fixture');
 const { lanzarChromium, urlIndexHtml, PROJECT_ROOT } = require('./helpers/browser');
 const http = require('http');
 const fs = require('fs');
@@ -6,6 +7,7 @@ const path = require('path');
   const browser = await lanzarChromium();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
+  const tileRequests = await mockMapTiles(page);
   const consoleErrors = [];
   const failed404 = [];
   page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
@@ -48,7 +50,9 @@ const path = require('path');
   console.log('manifest válido:', manifestOk ? '✅' : '❌');
 
   server.close();
+  const tileCount = tileRequests();
+  console.log('Sinthetic OSM tile requests:', tileCount);
   await browser.close();
   const propios404 = failed404.filter(u => !u.includes('tile.openstreetmap'));
-  process.exit(consoleErrors.length===0 && propios404.length===0 && manifestOk ? 0 : 1);
+  process.exit(consoleErrors.length===0 && propios404.length===0 && manifestOk && tileCount>0 ? 0 : 1);
 })();

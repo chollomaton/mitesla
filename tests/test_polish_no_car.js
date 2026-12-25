@@ -24,7 +24,24 @@ const {lanzarChromium,urlIndexHtml}=require('./helpers/browser');
  assert(!(await page.locator('#tesla-session-token').isVisible()));
  assert(await page.locator('#mitesla-session-create').isVisible());
  await page.context().setOffline(true);await page.waitForFunction(()=>!document.getElementById('network-status').hidden);
- await page.context().setOffline(false);await page.waitForFunction(()=>document.getElementById('network-status').hidden);
+ await page.context().setOffline(false);
+ // The loopback-only CI namespace remains physically offline even after Playwright restores
+ // networking. Emulate only the browser's restoration notification in that case, never egress.
+ if(!await page.evaluate(()=>navigator.onLine)){
+   await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});window.dispatchEvent(new Event('online'));});
+   console.log('Fixture: online restoration signal; external network remains isolated');
+ }
+ await page.waitForFunction(()=>document.getElementById('network-status').hidden);
+ if(name==='tesla'){
+   // Explicitly check the disconnected banner cannot cover the bottom navigation.
+   await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});window.dispatchEvent(new Event('offline'));});
+   assert(await page.locator('#banda-offline').isVisible());
+   assert(await page.evaluate(()=>document.getElementById('banda-offline').getBoundingClientRect().bottom<=document.querySelector('.nav-coche').getBoundingClientRect().top));
+   await page.locator('.nav-coche button[data-vista="ajustes"]').click();
+   assert(await page.locator('#vista-ajustes').isVisible());
+   await page.evaluate(()=>{delete navigator.onLine;});
+ }
+
  await page.evaluate(()=>mostrar('dashboard'));
  await page.waitForTimeout(400);
  await page.screenshot({path:require('path').resolve(__dirname,'../../../outputs/polish-'+name+'.png'),fullPage:true});

@@ -1,7 +1,9 @@
+const { mockMapTiles } = require('./helpers/map-fixture');
 const { lanzarChromium, urlIndexHtml, PROJECT_ROOT } = require('./helpers/browser');
 (async () => {
   const browser = await lanzarChromium();
   const page = await browser.newPage({ viewport: { width: 430, height: 900 } });
+  const tileRequests = await mockMapTiles(page);
   const errors = [];
   page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
   page.on('console', msg => { if (msg.type() === 'error') errors.push('CONSOLE: ' + msg.text()); });
@@ -25,6 +27,8 @@ const { lanzarChromium, urlIndexHtml, PROJECT_ROOT } = require('./helpers/browse
   });
   console.log(JSON.stringify(datosOk, null, 2));
   console.log('ERRORS:', JSON.stringify(errors));
+  const tileCount = tileRequests();
+  console.log('Sinthetic OSM tile requests:', tileCount);
   await browser.close();
-  process.exit(errors.length===0 ? 0 : 1);
+  process.exit(errors.length===0 && tileCount>0 ? 0 : 1);
 })();

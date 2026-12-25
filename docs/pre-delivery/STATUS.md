@@ -74,3 +74,8 @@
 - 73/73 comprobaciones PASS, con 1.000 escenarios adicionales de sensibilidad; 28/28 seguridad, 16 pins, 9 comparaciones migración/backup y SQL D1 PASS. Backup 19/19, contrato remoto simulado 12/12. Benchmark Node, 100.000 iteraciones de cálculo/ruta/ventana/cuota/presupuesto/batería/contraste: 6.719,22 ms; 10.000 comparaciones: 1.044,98 ms (no navegador ni umbral de rendimiento). Sintaxis y rutas protegidas PASS.
 - Regresión completa local: 14 PASS, 39 BLOCKED_ENV por ejecutable Chromium ausente, 0 omitidos. Harness actualizado, no llega a assertions por el mismo bloqueo. Evidencias unit/browser/regression-2026-12-25-v2.6.log.
 - Sin publicación, producción, Tesla, datos.json, credenciales, backend, worker, D1, telemetría, backup o servicios nuevos.
+
+## 25/12/2026 — checkpoint 2.6.1
+- Primer navegador Chromium real aislado conseguido en Actions (run 51759492349): harness específico PASS; 48/53 scripts de regresión PASS, 5 FAIL. Backup 19/19 y contrato 12/12 PASS. Detalles y correcciones en BROWSER-GATE.md.
+- Corregida superposición del banner offline en modo Tesla; fixtures de teselas y sincronización legacy/canónica ajustadas a la red físicamente aislada. Nueva validación pendiente, no se declara suite verde.
+- 73/73 comprobaciones locales PASS; versiones app/SW coordinadas. Sin cambios en backend, datos, credenciales, Tesla o producción.

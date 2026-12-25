@@ -92,11 +92,21 @@ const { lanzarChromium, urlIndexHtml, PROJECT_ROOT } = require('./helpers/browse
       }
       return origFetch(url, opts);
     };
+    // The test simulates a legacy installation with an online signal; CI itself has no egress.
+    // Check the production canonical guard BEFORE allowing the synthetic legacy retry path.
+    var previousAuthority = frontendAuthority;
+    frontendAuthority='CANONICAL';
+    await sincronizarGithub({silencioso:false});
+    assert(llamadasPut === 0, 'CANONICAL no permite escrituras GitHub legacy');
+    frontendAuthority='LEGACY';
+    Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});
     await sincronizarGithub({ silencioso:false });
     assert(llamadasPut === 2, 'un 409 en el PUT provoca un reintento automático (llamadas PUT: '+llamadasPut+')');
     assert(localStorage.getItem('mitesla-sync-pending') !== '1', 'tras el reintento con éxito no queda sync_pending activo');
     assert(localStorage.getItem('mitesla-repo-publico') === '1', 'se detecta que el repositorio es público');
 
+    delete navigator.onLine;
+    frontendAuthority=previousAuthority;
     window.fetch = origFetch;
     return res;
   });
