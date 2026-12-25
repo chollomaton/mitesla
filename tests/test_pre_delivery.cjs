@@ -81,7 +81,7 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.8'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.9'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
@@ -102,6 +102,17 @@ function mockMount(initial){
 }
 const initial=JSON.stringify({version:1,inputs:{capacity:75},checks:{docs:true}});
 const imported=JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',version:1,inputs:{capacity:80,publicShare:0},checks:{}});
+test('device report reads only planning key, never exports stored contents',()=>{
+  let reads=[];const doc={body:{dataset:{presentation:'coche'}},documentElement:{scrollWidth:390}};
+  const win={innerWidth:390,innerHeight:844,isSecureContext:true,navigator:{onLine:false,serviceWorker:{controller:null}},matchMedia:()=>({matches:false}),localStorage:{getItem:k=>{reads.push(k);return initial}}};
+  const r=p.deviceReport(doc,win);assert.deepEqual(reads,[p.KEY]);assert.equal(r.presentation,'tesla');assert.equal(r.horizontalFit,true);assert.equal(r.onlineSignal,false);assert.equal(r.serviceWorkerControlled,false);assert.equal(r.planningStorage,'readable');
+  assert(!JSON.stringify(r).includes('capacity'));assert(!JSON.stringify(r).includes('docs'));assert.match(p.deviceReportText(r),/no valida conexión con Tesla/);
+});
+test('unavailable capabilities are unknown, invalid planning does not leak values',()=>{
+  const doc={documentElement:{scrollWidth:500}};const win={innerWidth:320,innerHeight:640,navigator:{},localStorage:{getItem(){throw Error('denied')}}};
+  let r=p.deviceReport(doc,win);assert.equal(r.horizontalFit,false);assert.equal(r.secureContext,null);assert.equal(r.serviceWorkerSupported,false);assert.equal(r.serviceWorkerControlled,null);assert.equal(r.planningStorage,'unavailable');
+  win.localStorage.getItem=()=>'{"private":"do-not-export"}';r=p.deviceReport(doc,win);assert.equal(r.planningStorage,'invalid');assert(!JSON.stringify(r).includes('do-not-export'));
+});
 test('planner shortcut opens and focuses summary without writes; progress matches checklist',()=>{
   const m=mockMount(initial);m.act('pd-open-planner');assert.equal(m.element('pre-delivery').open,true);
   assert(m.element('pd-summary').focused);assert(m.element('pd-summary').scrolled);assert.equal(m.element('pd-progress-bar').value,1);assert.equal(m.element('pd-progress-bar').max,11);assert.equal(m.writes(),0);

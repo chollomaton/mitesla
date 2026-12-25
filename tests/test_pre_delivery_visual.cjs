@@ -2,6 +2,7 @@
 // Synthetic fixture only, no real profile, no actual Tesla/API connectivity.
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
+const fs=require('node:fs/promises');
 const {lanzarChromium,urlIndexHtml}=require('./helpers/browser');
 const sizes=[['small',320,640],['mobile',390,844],['tablet',768,1024],['desktop',1440,900],['tesla',1920,1080]];
 const fixture={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4},checks:{docs:true,insurance:true,charge:true}};
@@ -64,6 +65,20 @@ function emitCapture(name,buffer){
         assert(buffer.length<180000,'capture unexpectedly large');
         emitCapture(name+'-'+scheme,buffer);
       }
+      await page.evaluate(()=>mostrar('ajustes'));
+      await page.locator('#pd-device-panel > summary').click();
+      assert(await page.locator('#pd-device-export').isDisabled());
+      await page.locator('#pd-device-check').click();
+      assert.match(await page.locator('#pd-device-result').textContent(),/Pantalla:/);
+      assert(await page.locator('#pd-device-export').isEnabled());
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-device-export').click()]);
+      const data=JSON.parse(await fs.readFile(await download.path(),'utf8'));
+      assert.deepEqual(Object.keys(data).sort(),['kind','version','scope','presentation','viewport','horizontalFit','secureContext','onlineSignal','standalone','serviceWorkerSupported','serviceWorkerControlled','planningStorage'].sort());
+      assert.equal(data.kind,'MI_TESLA_DEVICE_CHECK');assert.equal(data.viewport.width,width);assert.equal(data.viewport.height,height);
+      assert.equal(data.presentation,name==='tesla'?'tesla':'auto');
+      assert(!JSON.stringify(data).includes('capacity'));
+      assert.deepEqual(errors,[]);
+      console.log('DEVICE_CHECK_PASS '+name+' '+scheme);
       console.log('VISUAL_PASS '+name+' '+scheme+' '+width+'x'+height);
       await ctx.close();
     }

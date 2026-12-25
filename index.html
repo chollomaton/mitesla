@@ -1439,6 +1439,12 @@ body[data-presentation="coche"] #pd-open-planner{display:none}
     <div class="form-grid"><label for="presentation-mode">Presentación</label>
     <select id="presentation-mode"><option value="auto">Automática · móvil o escritorio</option><option value="coche">Navegador Tesla · controles grandes</option></select></div>
     <p>Elige el modo Tesla para una pantalla horizontal. Puedes volver a la presentación automática en cualquier momento.</p>
+    <details class="pd-section" id="pd-device-panel">
+      <summary>Comprobar esta pantalla</summary>
+      <p>Diagnóstico local para la revisión antes de conectar el coche. No consulta mapas, vehículo, historial ni credenciales.</p>
+      <div class="pd-actions"><button type="button" class="btn-secundario" id="pd-device-check">Comprobar ahora</button><button type="button" class="btn-secundario" id="pd-device-export" disabled>Descargar resultado</button></div>
+      <p id="pd-device-result" role="status" style="white-space:pre-line"></p>
+    </details>
   </section>
 
 

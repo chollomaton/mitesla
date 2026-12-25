@@ -318,6 +318,46 @@
       'No es una garantía de alcance, tarifa ni coste. Para conservar todos los supuestos, exporta también el JSON de planificación.', '',
       ...compareScenarios(raw).map(row=>row.label+' | Referencia: '+cell(row.reference)+' | Actual: '+cell(row.current)+' | Diferencia: '+cell(row.delta)), ''].join('\n');
   }
+  // Only coarse capabilities. No user agent, device identifier, URL, storage values or network calls.
+  function deviceReport(doc, win) {
+    const attempt = fn => {try{return fn()}catch(_){return null}};
+    const boolean = n => typeof n === 'boolean' ? n : null;
+    const dimension = n => Number.isFinite(n) && n > 0 && n <= 20000 ? Math.round(n) : null;
+    const width = dimension(win.innerWidth), height = dimension(win.innerHeight);
+    const scrollWidth = dimension(doc.documentElement?.scrollWidth);
+    const storage = attempt(() => {
+      const raw=win.localStorage.getItem(KEY);
+      if(raw===null)return 'empty';
+      try{validatePlan(JSON.parse(raw),false);return 'readable'}catch(_){return 'invalid'}
+    }) || 'unavailable';
+    const swSupported = attempt(() => 'serviceWorker' in win.navigator);
+    const controlled = swSupported === true ? attempt(() => !!win.navigator.serviceWorker.controller) : null;
+    const standalone = attempt(() => win.navigator.standalone === true || win.matchMedia('(display-mode: standalone)').matches);
+    return {
+      kind:'MI_TESLA_DEVICE_CHECK',version:1,scope:'LOCAL_CAPABILITIES_ONLY',
+      presentation:doc.body?.dataset.presentation==='coche'?'tesla':'auto',
+      viewport:{width,height},horizontalFit:width!==null&&scrollWidth!==null?scrollWidth<=width:null,
+      secureContext:boolean(win.isSecureContext),onlineSignal:attempt(()=>boolean(win.navigator.onLine)),
+      standalone:boolean(standalone),serviceWorkerSupported:boolean(swSupported),serviceWorkerControlled:boolean(controlled),
+      planningStorage:storage
+    };
+  }
+  function deviceReportText(r){
+    const yn=v=>v===null?'No disponible':v?'Sí':'No';
+    const store={empty:'Sin planificación guardada',readable:'Legible',invalid:'No legible',unavailable:'No disponible'};
+    return [
+      'Pantalla: '+(r.viewport.width??'—')+' × '+(r.viewport.height??'—')+' px CSS',
+      'Presentación: '+(r.presentation==='tesla'?'Tesla':'Automática'),
+      'Sin desbordamiento horizontal: '+yn(r.horizontalFit),
+      'Contexto seguro: '+yn(r.secureContext),
+      'Señal de conexión del navegador: '+yn(r.onlineSignal),
+      'Modo instalado: '+yn(r.standalone),
+      'Service Worker disponible: '+yn(r.serviceWorkerSupported),
+      'Service Worker controla esta página: '+yn(r.serviceWorkerControlled),
+      'Planificación guardada: '+store[r.planningStorage],
+      'La comprobación no valida conexión con Tesla, escritura de datos ni funcionamiento offline real.'
+    ].join('\n');
+  }
   function mount(doc, win) {
     const panel = doc.getElementById('pre-delivery');
     if (!panel) return;
@@ -555,6 +595,18 @@
       const a = doc.createElement('a'); a.href = url; a.download = name;
       doc.body.appendChild(a); a.click(); a.remove(); win.setTimeout(() => win.URL.revokeObjectURL(url),1000);
     }
+    let checkedDevice = null;
+    const deviceResult = doc.getElementById('pd-device-result');
+    const deviceExport = doc.getElementById('pd-device-export');
+    doc.getElementById('pd-device-check').addEventListener('click',() => {
+      checkedDevice = deviceReport(doc,win);
+      deviceResult.textContent = deviceReportText(checkedDevice);
+      deviceExport.disabled = false;
+    });
+    deviceExport.addEventListener('click',() => {
+      if(!checkedDevice)return;
+      download(new Blob([JSON.stringify(checkedDevice,null,2)],{type:'application/json'}),'mi-tesla-comprobacion-pantalla.json');
+    });
     doc.getElementById('pd-report').addEventListener('click',() => {
       if (!readable || !state.reference) return;
       download(new Blob([comparisonReport(state)],{type:'text/plain;charset=utf-8'}),'mi-tesla-comparacion.txt');
@@ -566,5 +618,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,calculate,routeScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
 });

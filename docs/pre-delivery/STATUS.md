@@ -95,3 +95,8 @@
 - Acceso directo al planificador desde el inicio sin vehículo, con foco de teclado y desplazamiento a su título; oculto en la vista simplificada del coche. Indicador nativo del progreso de los 11 preparativos, sin datos de negocio.
 - Harness de revisión visual: 320/390/768/1440/1920 px, claro y oscuro; inputs y controles táctiles, contraste del estado de planificación, foco, overflow por sección, modo coche sin planificador. Tres capturas JPEG sintéticas limitadas y fragmentadas en el log de CI, sin artefactos remotos, almacenamiento real ni credenciales. Pendiente ejecución y revisión visual.
 - 80/80 comprobaciones locales PASS; 16 pins, nueve comparaciones de migración/backup y 28/28 seguridad PASS; sintaxis y rutas protegidas sin diferencias. Versionado de app/SW coordinado. Aún no se traslada la certificación 2.7 al candidato.
+
+## 25/12/2026 — candidato 2.9
+- Ajustes → Tu pantalla → Comprobar esta pantalla: informe local descargable de capacidades (viewport CSS, modo de presentación, desbordamiento, contexto seguro, señal online, modo instalado, disponibilidad/control SW y estado legible/ausente/inválido del planificador). No escribe ni exporta el contenido de la planificación, no enumera datos de otras apps, no conserva identificadores, URLs ni credenciales. No acredita escritura, conexión Tesla, offline ni autenticidad del dispositivo.
+- Guía PHYSICAL-CHECK.md para iPhone y navegador Tesla, sin DevTools ni OAuth. Diagnóstico disponible también en modo coche; ejecutar únicamente cuando esté aparcado.
+- 82/82 comprobaciones locales PASS, 16 pins, nueve comparaciones de migración/backup y 28/28 seguridad PASS. Se añade descarga real en las 10 combinaciones a la prueba visual. No se transfieren resultados 2.8 a 2.9.
