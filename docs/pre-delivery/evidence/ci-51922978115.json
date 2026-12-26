@@ -1,0 +1,207 @@
+{
+  "candidate": "205928fd37a74ecf600b4263b32ced9f32341ef0",
+  "tree": "3443c7a78a5e9263b0e1ffd3d115f16c2b14a9be",
+  "run": 51922978115,
+  "job": 160534411866,
+  "conclusion": "success",
+  "regression": [
+    "test_pre_delivery.cjs",
+    "test_polish_connection.js",
+    "test_polish_no_car.js",
+    "test_no_car_session.js",
+    "test_telemetry_integrity.mjs",
+    "test_certified_pins.mjs",
+    "test_certified_security.mjs",
+    "test_worker.mjs",
+    "test_merge.js",
+    "test_stats_null.js",
+    "test_carga_null.js",
+    "test_casa.js",
+    "test_tracking.js",
+    "test_globales_versionados.js",
+    "test_reset_ui.js",
+    "test_mapa_ui.js",
+    "test_smoke_load.js",
+    "test_nav_mas.js",
+    "test_a11y_modal.js",
+    "test_crud_botones.js",
+    "test_forms_semantic.js",
+    "test_forms_click.js",
+    "test_ver_buttons.js",
+    "test_pwa.js",
+    "test_sw_404.js",
+    "test_csp.js",
+    "test_llego.js",
+    "test_clima_error.js",
+    "test_desktop_nav.js",
+    "test_contraste.js",
+    "test_auditoria_final.js",
+    "test_primer_arranque.js",
+    "test_import_sync.js",
+    "test_tesla_snapshot.js",
+    "test_sw_actualizacion.js",
+    "test_assets_estaticos.js",
+    "test_fase_b_datos_inventados.js",
+    "test_d1_migraciones.js",
+    "test_papelera_restaurar_multidispositivo.js",
+    "test_b17_retencion_telemetria.mjs",
+    "test_odometro_carga_fase3.js",
+    "test_bloque3_tarifa_plantillas.js",
+    "test_bloque4_routing_privacidad.js",
+    "test_bloque5_telemetria_push.js",
+    "test_bloque6_calidad_analitica.js",
+    "test_bloque7_historico_informes.js",
+    "test_bloque8_busqueda_papelera_d1.js",
+    "test_fase4a_telemetria_bridge.mjs",
+    "test_fase4b_viajes.mjs",
+    "test_fase4c_cargas.mjs",
+    "test_fase4d_enriquecimiento.mjs",
+    "test_fase4e_alertas.mjs",
+    "test_fase4e_ui_automatizacion.js"
+  ],
+  "browser": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "startupMs": 513,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 550,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 3.1999999999970896,
+        "p95Ms": 5.099999999998545,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "startupMs": 441,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 580,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 2.8000000000029104,
+        "p95Ms": 4.200000000004366,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    }
+  ],
+  "visual": [
+    "VISUAL_PASS small light 320x640",
+    "VISUAL_PASS small dark 320x640",
+    "VISUAL_PASS mobile light 390x844",
+    "VISUAL_PASS mobile dark 390x844",
+    "VISUAL_PASS tablet light 768x1024",
+    "VISUAL_PASS tablet dark 768x1024",
+    "VISUAL_PASS desktop light 1440x900",
+    "VISUAL_PASS desktop dark 1440x900",
+    "VISUAL_PASS tesla light 1920x1080",
+    "VISUAL_PASS tesla dark 1920x1080"
+  ],
+  "devices": [
+    "DEVICE_CHECK_PASS small light",
+    "DEVICE_CHECK_PASS small dark",
+    "DEVICE_CHECK_PASS mobile light",
+    "DEVICE_CHECK_PASS mobile dark",
+    "DEVICE_CHECK_PASS tablet light",
+    "DEVICE_CHECK_PASS tablet dark",
+    "DEVICE_CHECK_PASS desktop light",
+    "DEVICE_CHECK_PASS desktop dark",
+    "DEVICE_CHECK_PASS tesla light",
+    "DEVICE_CHECK_PASS tesla dark"
+  ],
+  "captures": [
+    {
+      "name": "mobile-start",
+      "bytes": 23360,
+      "sha256": "38f19fd417b562ad30bab0fb9ac3be6c9b29ca1bb68fbe95c00ad093db02ffe0",
+      "chunks": 11
+    },
+    {
+      "name": "mobile-overview",
+      "bytes": 22918,
+      "sha256": "535154f96fe90aa6c38804a0e7d3b0a160ee23725b6fcbe17dbd523c3fc296e3",
+      "chunks": 11
+    },
+    {
+      "name": "mobile-puma",
+      "bytes": 23338,
+      "sha256": "3fb2d2fb24708199160501f67a540a8b0ca25c59edf8c1aa7669119c09fd12db",
+      "chunks": 11
+    },
+    {
+      "name": "mobile-import",
+      "bytes": 25505,
+      "sha256": "c3cef8f1d97eaf5fe5fd5ae0c92201ac4b45bc8c13c7dd95deacddd9c2a17475",
+      "chunks": 12
+    },
+    {
+      "name": "mobile-light",
+      "bytes": 15270,
+      "sha256": "576284df7dfb05f1ae3b6051ed7f319c410e96939a0ce593644383279ffac3b7",
+      "chunks": 7
+    },
+    {
+      "name": "desktop-overview",
+      "bytes": 44191,
+      "sha256": "1cad9b7ab003aedff122773660c602925f7377a32fdd51a69d45125c2a5da763",
+      "chunks": 20
+    },
+    {
+      "name": "desktop-puma",
+      "bytes": 43437,
+      "sha256": "f2aa7038d19f22ab1b54c6f73b55ef40a4c1a34786023ac537381cf779828020",
+      "chunks": 20
+    },
+    {
+      "name": "desktop-dark",
+      "bytes": 51035,
+      "sha256": "81f56b7fc093dd5ffb26b34bd91946ae9767d3f15bdcb1b9458918128b8e7bdc",
+      "chunks": 23
+    },
+    {
+      "name": "tesla-light",
+      "bytes": 44450,
+      "sha256": "87d012f6e04d1667665b61d7f4e1ee09e928aadf6bf7aad4b0a943e68ce52734",
+      "chunks": 20
+    }
+  ],
+  "local": {
+    "unitChecks": 105,
+    "security": 28,
+    "pins": 16,
+    "migrationComparisons": 9,
+    "backup": 19,
+    "remoteContractSimulated": 12,
+    "bridgeRecovery": 32,
+    "operatingBenchmark": {
+      "iterations": 10000,
+      "elapsedMs": 310.94,
+      "scope": "Node only"
+    },
+    "routeProtectionDiff": "PASS",
+    "syntax": "PASS"
+  },
+  "captureReview": {
+    "verifiedAll": 9,
+    "visuallyReviewed": [
+      "mobile-puma",
+      "desktop-puma"
+    ]
+  },
+  "main": "9c5762a0479bbd45a2774b22650fa3af9058edc8",
+  "scope": "Isolated Chromium / synthetic local data; not physical iPhone or Tesla; no deploy"
+}
