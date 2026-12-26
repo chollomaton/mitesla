@@ -82,6 +82,54 @@ test('one-off unknown preserves recurring calculation; zero initial costs explic
 test('ownership zero km does not divide by zero; zero tire cost does not require life',()=>{let r=budget({annualKm:0,tireSetCost:0,tireLifeKm:undefined});near(r.energyAnnual,0);near(r.tireAnnual,0);near(r.annualTotal,910);assert.equal(r.perKm,undefined);r=budget({tireSetCost:0,tireLifeKm:undefined});near(r.annualTotal,1660);});
 test('no hidden subscription or purchase amount included in annual budget',()=>{assert.deepEqual(budget({memberRate:0,membershipFee:500,publicMonthlyKwh:5000}),budget())});
 test('budget arithmetic 1000 deterministic scenarios',()=>{let seed=20261225;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};for(let i=0;i<1000;i++){const annualKm=random()*100000,insuranceAnnual=random()*2000,tireLifeKm=10000+random()*100000,tireSetCost=random()*2000,chargerSetup=random()*10000,deliveryExtras=random()*10000;const r=budget({annualKm,insuranceAnnual,tireLifeKm,tireSetCost,chargerSetup,deliveryExtras});assert.equal(r.status,'complete');near(r.annualTotal,r.energyAnnual+insuranceAnnual+310+tireSetCost*annualKm/tireLifeKm);near(r.monthlyTotal*12,r.annualTotal);near(r.firstYear-r.annualTotal,chargerSetup+deliveryExtras);near(r.perKm*annualKm,r.annualTotal);}});
+const pumaFixture={annualKm:15000,consumption:15,efficiency:90,publicShare:25,homeRate:.2,publicRate:.6,
+  insuranceAnnual:600,taxAnnual:100,maintenanceAnnual:150,parkingAnnual:0,otherAnnual:60,tireSetCost:800,tireLifeKm:40000,
+  petrolConsumption:6,petrolPrice:1.6,pumaInsurance:500,pumaTax:100,pumaMaintenance:350,pumaParking:0,pumaOther:60,pumaTireCost:600,pumaTireLifeKm:40000};
+const operating=v=>p.operatingComparison(routinePlan({...pumaFixture,...v}));
+const opRows=r=>Object.fromEntries(r.rows.map(row=>[row.key,row]));
+test('annual charging breakdown preserves grid balance and separate costs',()=>{
+  let r=calc(pumaFixture);near(r.annualGridKwh,2500);near(r.annualHomeKwh,1875);near(r.annualPublicKwh,625);near(r.annualHomeCost,375);near(r.annualPublicCost,375);near(r.annualMixed,750);
+  r=calc({...pumaFixture,homeRate:undefined});assert.equal(r.annualHomeCost,undefined);near(r.annualPublicCost,375);assert.equal(r.annualMixed,undefined);
+  r=calc({...pumaFixture,publicShare:0,publicRate:undefined});near(r.annualPublicKwh,0);near(r.annualPublicCost,0);near(r.annualMixed,500);
+  r=calc({...pumaFixture,publicShare:100,homeRate:undefined});near(r.annualHomeKwh,0);near(r.annualHomeCost,0);near(r.annualMixed,1500);
+});
+test('Puma and Tesla share annual mileage and separate each recurring cost',()=>{
+  const r=operating({}),rows=opRows(r);assert(r.complete);assert.equal(r.annualKm,15000);
+  near(rows.annual.tesla,1960);near(rows.annual.puma,2675);near(rows.annual.delta,715);
+  near(rows.monthly.delta,715/12);near(rows.perKm.delta,715/15000);near(rows.tires.puma,225);near(rows.tires.tesla,300);
+  assert.deepEqual(operating({chargerSetup:1234,deliveryExtras:9876,memberRate:.01,membershipFee:499}),r);
+});
+test('Puma missing or invalid values never become zero or a complete comparison',()=>{
+  for(const key of ['annualKm','petrolConsumption','petrolPrice','pumaInsurance','pumaTax','pumaMaintenance','pumaParking','pumaOther','pumaTireCost','pumaTireLifeKm']){
+    const r=operating({[key]:undefined}),rows=opRows(r);assert(!r.complete,key);assert.equal(rows.annual.puma,undefined,key);assert.equal(rows.annual.delta,undefined,key);
+  }
+  const r=operating({insuranceAnnual:undefined});assert(!r.complete);assert.equal(opRows(r).annual.tesla,undefined);near(opRows(r).annual.puma,2675);
+  assert(!operating({pumaInsurance:-1}).complete);
+});
+test('zero Puma costs and zero annual distance are legitimate, never divide by zero',()=>{
+  let r=operating({annualKm:0,pumaTireCost:0,pumaTireLifeKm:undefined});assert(r.complete);let rows=opRows(r);near(rows.annual.puma,1010);near(rows.energy.puma,0);near(rows.tires.puma,0);assert.equal(rows.perKm.puma,undefined);assert.equal(rows.perKm.delta,undefined);
+  r=operating({petrolConsumption:0,pumaInsurance:0,pumaTax:0,pumaMaintenance:0,pumaOther:0,pumaTireCost:0,pumaTireLifeKm:undefined});rows=opRows(r);assert(r.complete);near(rows.annual.puma,0);near(rows.annual.delta,-1960);
+});
+test('Puma fields round trip with their zero and reference; report is labelled and private',()=>{
+  const plan=routinePlan({...pumaFixture,pumaParking:0});plan.reference={pumaInsurance:0};assert.deepEqual(p.parseImport(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...plan})),plan);
+  const report=p.operatingReport({...plan,token:'secret-marker'});assert.match(report,/Total anual .*Tesla: 1960.*Puma: 2675.*Diferencia: 715/);assert(!report.includes('secret-marker'));assert.match(p.operatingReport(routinePlan({})),/incompleto/);
+  assert.throws(()=>p.validatePlan(routinePlan({pumaTireLifeKm:0}),false));assert.throws(()=>p.validatePlan(routinePlan({pumaInsurance:20001}),false));
+});
+test('operating comparison arithmetic across 1000 deterministic use scenarios',()=>{
+  let seed=20261226;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  for(let i=0;i<1000;i++){
+    const annualKm=random()*100000,pumaInsurance=random()*20000,pumaTireCost=random()*10000,pumaTireLifeKm=1+random()*199999,publicShare=random()*100;
+    const r=operating({annualKm,pumaInsurance,pumaTireCost,pumaTireLifeKm,publicShare}),rows=opRows(r);
+    assert(r.complete);near(rows.annual.puma,annualKm*.06*1.6+pumaInsurance+510+pumaTireCost*annualKm/pumaTireLifeKm);
+    assert(Math.abs(rows.annual.delta-rows.monthly.delta*12)<1e-6);
+    assert(Math.abs(rows.annual.delta-rows.perKm.delta*annualKm)<1e-6);
+  }
+});
+test('operating comparison has every row and column bound to its own section',()=>{
+  const html=src('index.html');const section=html.split('id="pd-section-puma"')[1].split('</details>')[0];
+  for(const [key] of p.OPERATING_ROWS)for(const col of ['tesla','puma','delta'])assert(section.includes('data-pd-operating="'+key+':'+col+'"'));
+  assert(section.includes('id="pd-operating-report"'));
+});
 test('new budget and maintenance values round trip strictly',()=>{const plan={version:1,inputs:{insuranceAnnual:0,tireSetCost:900,tireLifeKm:40000,chargerSetup:1200},checks:{manual:true,tires:true,service:true,chargingCheck:true}};assert.deepEqual(p.parseImport(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...plan})),plan);assert.throws(()=>p.validatePlan({...plan,inputs:{tireLifeKm:0}},false))});
 test('budget result bindings cover all outputs',()=>{const html=src('index.html');for(const [k,v] of Object.entries(budget()))if(typeof v==='number')assert(html.includes('data-pd-budget="'+k+'"'),k);});
 const comparisonRows=raw=>Object.fromEntries(p.compareScenarios(raw).map(row=>[row.key,row]));
@@ -89,7 +137,7 @@ test('scenario reference and current are independent and missing metrics stay mi
 test('comparison preserves zero and does not invent a reference',()=>{let rows=comparisonRows({version:1,inputs:{capacity:75,start:50,target:50,efficiency:90,homeRate:0}});assert.equal(rows.homeCost.current,0);assert.equal(rows.homeCost.reference,undefined);assert.equal(rows.homeCost.delta,undefined);rows=comparisonRows({version:1,inputs:{capacity:75,start:50,target:50,efficiency:90,homeRate:0},reference:{capacity:75,start:50,target:50,efficiency:90,homeRate:0}});assert.equal(rows.homeCost.delta,0);});
 test('reference round trip preserves baseline and blocks unauthorized fields',()=>{const plan={version:1,inputs:{capacity:75},checks:{docs:true},reference:{capacity:80,homeRate:0}};assert.deepEqual(p.parseImport(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...plan})),plan);for(const reference of [{},{secret:1},{capacity:'75'},{capacity:999},[],null,{reference:{capacity:80}}])assert.throws(()=>p.validatePlan({...plan,reference},false));assert.deepEqual(p.clean({...plan,reference:{capacity:80,secret:1}}).reference,{capacity:80});});
 test('comparison report uses fixed labels, numeric values and no secrets',()=>{const report=p.comparisonReport({version:1,inputs:{capacity:75,consumption:15},reference:{capacity:60,consumption:15,secret:'synthetic-secret'}});assert.match(report,/Autonomía teórica .*Referencia: 400.*Actual: 500.*Diferencia: 100/);assert.match(report,/Sin dato/);assert(!report.includes('synthetic-secret'));});
-test('comparison row bindings and eight disclosure groups are complete',()=>{const html=src('index.html');for(const [key] of p.COMPARISON)for(const col of ['reference','current','delta'])assert(html.includes('data-pd-compare="'+key+':'+col+'"'));for(const group of ['delivery','charge','travel','budget','maintenance','battery','compare','files'])assert(html.includes('id="pd-section-'+group+'"'));});
+test('comparison row bindings and nine disclosure groups are complete',()=>{const html=src('index.html');for(const [key] of p.COMPARISON)for(const col of ['reference','current','delta'])assert(html.includes('data-pd-compare="'+key+':'+col+'"'));for(const group of ['delivery','charge','travel','budget','puma','maintenance','battery','compare','files'])assert(html.includes('id="pd-section-'+group+'"'));});
 const sensitivity=(v={})=>p.batterySensitivity({version:1,inputs:{capacity:75,consumption:15,retentionPct:90,consumptionVariation:20,start:80,reserve:20,annualKm:15000,efficiency:90,publicShare:25,homeRate:.2,publicRate:.6,...v}});
 test('capacity retention and three consumption scenarios remain independent',()=>{const r=sensitivity();near(r.retainedCapacity,67.5);near(r.capacityLoss,7.5);near(r.centralRange,450);near(r.rangeLoss,50);near(r.reserveRange,270);near(r.lowConsumption,12);near(r.highConsumption,18);near(r.lowConsumptionRange,562.5);near(r.highConsumptionRange,375);near(r.centralEnergyCost,750);near(r.lowEnergyCost,600);near(r.highEnergyCost,900);});
 test('zero retained capacity and zero variation are explicit hypotheses',()=>{let r=sensitivity({retentionPct:0,consumptionVariation:0});near(r.centralRange,0);near(r.lowConsumptionRange,0);near(r.highConsumptionRange,0);near(r.rangeLoss,500);near(r.highEnergyCost,750);r=sensitivity({retentionPct:100,consumptionVariation:0});near(r.centralRange,500);near(r.rangeLoss,0);near(r.highConsumptionRange,500);});
@@ -106,7 +154,7 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.25-pre-delivery-v2.11'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.26-pre-delivery-v2.12'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
@@ -207,6 +255,12 @@ test('invalid external storage disables mutable controls and export; valid stora
   m.store.set(p.KEY,initial);m.events.storage({key:p.KEY});assert(!el.disabled);assert(!m.element('pd-export').disabled);assert.equal(Number(el.value),75);assert.equal(m.writes(),0);
 });
 async function importFlow(){
+  {const m=mockMount(JSON.stringify(routinePlan(pumaFixture)));
+  m.store.set(p.KEY,JSON.stringify(routinePlan({...pumaFixture,pumaInsurance:0})));m.act('pd-operating-report');
+  assert.match(await m.downloads[0].text(),/Puma: 2175/);assert.equal(m.writes(),0);
+  m.store.set(p.KEY,'malformed');m.act('pd-operating-report');assert.equal(m.downloads.length,1);assert(m.element('pd-operating-report').disabled);
+  count++;console.log('PASS operating report reloads confirmed values and refuses unreadable planning');}
+
   let m=mockMount(initial);await m.select(imported);assert.equal(m.writes(),0);assert.equal(m.element('pd-import-apply').hidden,false);m.act('pd-import-cancel');assert.equal(m.writes(),0);assert.equal(m.store.get(p.KEY),initial);count++;console.log('PASS preview and cancel do not write');
   m=mockMount(initial);await m.select(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',...JSON.parse(initial)}));assert.match(m.element('pd-import-preview').textContent,/No hay cambios/);assert(m.element('pd-import-apply').hidden);m.act('pd-import-apply');assert.equal(m.writes(),0);count++;console.log('PASS identical import is a no-op');
   m=mockMount(initial);await m.select(imported);assert.match(m.element('pd-import-preview').textContent,/capacity: 75 → 80/);assert.match(m.element('pd-import-preview').textContent,/publicShare: Sin dato → 0/);
@@ -229,5 +283,7 @@ const t=performance.now();for(let i=0;i<100000;i++){p.calculate(input);p.routeSc
 const elapsed=Math.round((performance.now()-t)*100)/100;
 const compareInput={...input,reference:{...input.inputs,homeRate:.3,consumption:18}};const cStart=performance.now();for(let i=0;i<10000;i++)p.compareScenarios(compareInput);
 console.log(JSON.stringify({comparisonBenchmark:{iterations:10000,elapsedMs:Math.round((performance.now()-cStart)*100)/100,scope:'Node only; two scenario comparison'}}));
+const opStart=performance.now();for(let i=0;i<10000;i++)p.operatingComparison(routinePlan(pumaFixture));
+console.log(JSON.stringify({operatingBenchmark:{iterations:10000,elapsedMs:Math.round((performance.now()-opStart)*100)/100,scope:'Node only; two vehicles with 10 rows'}}));
 console.log(JSON.stringify({checks:count,benchmark:{iterations:100000,elapsedMs:elapsed,scope:'calculate + route + home + subscription + ownership + battery + worksheet + routine, Node only; not browser'}}));
 })().catch(e=>{console.error(e);process.exitCode=1});

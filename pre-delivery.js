@@ -19,7 +19,9 @@
     chargerSetup:[0,50000], deliveryExtras:[0,50000],
     retentionPct:[0,100], consumptionVariation:[0,80],
     sampleKm:[0,3000], sampleDriveKwh:[0,2000], sampleGridKwh:[0,2000], sampleStoredKwh:[0,2000],
-    routineWeeklyKm:[0,2000], routineWeeks:[0,52], longTripKm:[0,10000], longTripsYear:[0,120]
+    routineWeeklyKm:[0,2000], routineWeeks:[0,52], longTripKm:[0,10000], longTripsYear:[0,120],
+    pumaInsurance:[0,20000], pumaTax:[0,10000], pumaMaintenance:[0,20000],
+    pumaParking:[0,30000], pumaOther:[0,30000], pumaTireCost:[0,10000], pumaTireLifeKm:[1,200000]
   });
   const ROUTINE_KEYS = Object.freeze(['routineWeeklyKm','routineWeeks','longTripKm','longTripsYear']);
   const TASKS = Object.freeze([
@@ -184,9 +186,14 @@
     if(owns(o,'annualEV') && owns(o,'annualPetrol')) o.annualDifference = o.annualPetrol-o.annualEV;
     if(has('annualKm','consumption','efficiency','publicShare')) {
       const fraction = v.publicShare/100;
-      if ((fraction === 1 || has('homeRate')) && (fraction === 0 || has('publicRate'))) {
-        const rate = (fraction === 1 ? 0 : (1-fraction)*v.homeRate) + (fraction === 0 ? 0 : fraction*v.publicRate);
-        o.annualMixed = v.annualKm*v.consumption/100/(v.efficiency/100)*rate;
+      o.annualGridKwh = v.annualKm*v.consumption/100/(v.efficiency/100);
+      o.annualHomeKwh = o.annualGridKwh*(1-fraction);
+      o.annualPublicKwh = o.annualGridKwh*fraction;
+      // Zero share requires no price for that source. An unknown price for an active source stays unknown.
+      if (fraction === 1 || has('homeRate')) o.annualHomeCost = fraction === 1 ? 0 : o.annualHomeKwh*v.homeRate;
+      if (fraction === 0 || has('publicRate')) o.annualPublicCost = fraction === 0 ? 0 : o.annualPublicKwh*v.publicRate;
+      if (owns(o,'annualHomeCost') && owns(o,'annualPublicCost')) {
+        o.annualMixed = o.annualHomeCost+o.annualPublicCost;
         if (owns(o,'annualPetrol')) o.annualMixedDifference = o.annualPetrol-o.annualMixed;
       }
     }
@@ -284,6 +291,47 @@
       if (owns(o,'setupTotal')) o.firstYear = o.annualTotal+o.setupTotal;
     }
     return o;
+  }
+  // Compare identical annual distance and recurring cost categories. No acquisition or asset value.
+  const OPERATING_ROWS = Object.freeze([
+    ['energy','Energía / gasolina (€/año)'],['insurance','Seguro (€/año)'],
+    ['tax','Impuestos y tasas (€/año)'],['maintenance','Mantenimiento sin neumáticos (€/año)'],
+    ['parking','Aparcamiento (€/año)'],['other','Otros gastos (€/año)'],
+    ['tires','Reserva de neumáticos (€/año)'],['annual','Total anual (€)'],
+    ['monthly','Media mensual (€)'],['perKm','Coste de uso (€/km)']
+  ]);
+  function operatingComparison(raw) {
+    const v = clean(raw).inputs;
+    const plan = {version:1,inputs:v};
+    const ev = ownershipBudget(plan), energy = calculate(plan);
+    const tesla = {energy:ev.energyAnnual,insurance:v.insuranceAnnual,tax:v.taxAnnual,
+      maintenance:v.maintenanceAnnual,parking:v.parkingAnnual,other:v.otherAnnual,tires:ev.tireAnnual,
+      annual:ev.annualTotal,monthly:ev.monthlyTotal,perKm:ev.perKm};
+    const puma = {energy:energy.annualPetrol,insurance:v.pumaInsurance,tax:v.pumaTax,
+      maintenance:v.pumaMaintenance,parking:v.pumaParking,other:v.pumaOther};
+    if (v.pumaTireCost === 0) puma.tires = 0;
+    else if (['pumaTireCost','pumaTireLifeKm','annualKm'].every(k=>owns(v,k)))
+      puma.tires = v.pumaTireCost*v.annualKm/v.pumaTireLifeKm;
+    const categories = OPERATING_ROWS.slice(0,7).map(([k])=>k);
+    if(categories.every(k=>Number.isFinite(puma[k]))) {
+      puma.annual = categories.reduce((sum,k)=>sum+puma[k],0);
+      puma.monthly = puma.annual/12;
+      if(v.annualKm>0) puma.perKm = puma.annual/v.annualKm;
+    }
+    const rows = OPERATING_ROWS.map(([key,label])=>({key,label,tesla:tesla[key],puma:puma[key],
+      delta:Number.isFinite(tesla[key])&&Number.isFinite(puma[key]) ? puma[key]-tesla[key] : undefined}));
+    return {annualKm:v.annualKm,complete:Number.isFinite(tesla.annual)&&Number.isFinite(puma.annual),rows};
+  }
+  function operatingReport(raw) {
+    const r=operatingComparison(raw);
+    const fmt=new Intl.NumberFormat('es-ES',{maximumFractionDigits:4,useGrouping:false});
+    const cell=n=>Number.isFinite(n)?fmt.format(n):'Sin dato';
+    return ['MI TESLA — Comparativa de uso Tesla / Ford Puma',
+      'Planificación local. Mismos kilómetros anuales: '+cell(r.annualKm),
+      r.complete?'Ambos presupuestos anuales completos.':'Presupuesto incompleto: las partidas desconocidas no son cero.',
+      'Diferencia = Puma menos Tesla. No incluye compra, financiación, depreciación ni gastos iniciales.',
+      'Importes hipotéticos introducidos por el usuario. Para conservar supuestos, exporta el JSON de planificación.',
+      '',...r.rows.map(row=>row.label+' | Tesla: '+cell(row.tesla)+' | Puma: '+cell(row.puma)+' | Diferencia: '+cell(row.delta)), ''].join('\n');
   }
   // Capacity retention is a user-selected what-if, not state of health or a degradation forecast.
   // No age, mileage, chemistry, model capacity or charging curve is inferred.
@@ -601,6 +649,18 @@
       doc.getElementById('pd-budget-note').textContent = budget.status === 'complete'
         ? 'Presupuesto anual completo según tus supuestos. ' + (owns(budget,'firstYear') ? 'El primer año incluye instalación y extras.' : 'Completa instalación y extras para estimar el primer año.')
         : 'Completa el presupuesto energético mixto, los gastos fijos y la previsión de neumáticos. Introduce 0 solo para gastos que no correspondan.';
+      const operating = operatingComparison(state);
+      const operatingRows = new Map(operating.rows.map(row=>[row.key,row]));
+      const precise = new Intl.NumberFormat('es-ES',{maximumFractionDigits:4});
+      for (const el of panel.querySelectorAll('[data-pd-operating]')) {
+        const [key,column] = el.dataset.pdOperating.split(':');
+        const value = operatingRows.get(key)?.[column];
+        el.textContent = Number.isFinite(value) ? (key==='perKm'?precise:fmt).format(value) : '—';
+      }
+      doc.getElementById('pd-operating-note').textContent = !readable ? 'Planificación no disponible.' : operating.complete
+        ? 'Ambos presupuestos están completos para '+fmt.format(operating.annualKm)+' km/año. Diferencia positiva: el Puma cuesta más en este escenario.'
+        : 'Completa los gastos de ambos vehículos para comparar los totales. Una partida sin dato no equivale a cero.';
+      doc.getElementById('pd-operating-report').disabled = !readable;
       const metric = (id,val,suffix='') => {
         doc.getElementById(id).textContent = !readable ? 'No disponible' :
           Number.isFinite(val) ? fmt.format(val)+suffix : 'Sin datos';
@@ -735,6 +795,11 @@
         return null;
       }
     }
+    doc.getElementById('pd-operating-report').addEventListener('click',() => {
+      const latest = confirmedForExport();
+      if (!latest) return;
+      download(new Blob([operatingReport(latest)],{type:'text/plain;charset=utf-8'}),'mi-tesla-comparativa-puma.txt');
+    });
     doc.getElementById('pd-report').addEventListener('click',() => {
       const latest = confirmedForExport();
       if (!latest || !latest.reference) return;
@@ -748,5 +813,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,planChanges,importPreviewText,calculate,routeScenario,routineScenario,homeWindow,subscriptionScenario,ownershipBudget,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,planChanges,importPreviewText,calculate,routeScenario,routineScenario,homeWindow,subscriptionScenario,ownershipBudget,OPERATING_ROWS,operatingComparison,operatingReport,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
 });

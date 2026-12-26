@@ -680,7 +680,7 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     </dl>
     <p id="pd-routine-note" role="status"></p>
     <button type="button" class="btn-secundario" id="pd-use-annual" disabled>Usar el total estimado en el presupuesto</button>
-    <h3>Presupuesto anual</h3><div class="form-grid pd-grid"><label>Kilómetros al año<input type="number" inputmode="decimal" min="0" max="100000" step="1" data-pd-input="annualKm" placeholder="Sin dato"></label><label>Porcentaje de energía en carga pública (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="publicShare" placeholder="Sin dato"></label><label>Consumo gasolina (l/100 km)<input type="number" inputmode="decimal" min="0" max="30" step=".1" data-pd-input="petrolConsumption" placeholder="Sin dato"></label><label>Gasolina (€/l)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="petrolPrice" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Electricidad anual en casa (€)</dt><dd data-pd-result="annualEV">—</dd></div><div><dt>Gasolina anual (€)</dt><dd data-pd-result="annualPetrol">—</dd></div><div><dt>Diferencia gasolina − carga en casa (€)</dt><dd data-pd-result="annualDifference">—</dd></div><div><dt>Electricidad anual con reparto de carga (€)</dt><dd data-pd-result="annualMixed">—</dd></div><div><dt>Diferencia gasolina − carga mixta (€)</dt><dd data-pd-result="annualMixedDifference">—</dd></div></dl>
+    <h3>Presupuesto anual</h3><div class="form-grid pd-grid"><label>Kilómetros al año<input type="number" inputmode="decimal" min="0" max="100000" step="1" data-pd-input="annualKm" placeholder="Sin dato"></label><label>Porcentaje de energía en carga pública (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="publicShare" placeholder="Sin dato"></label><label>Consumo gasolina (l/100 km)<input type="number" inputmode="decimal" min="0" max="30" step=".1" data-pd-input="petrolConsumption" placeholder="Sin dato"></label><label>Gasolina (€/l)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="petrolPrice" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Electricidad anual en casa (€)</dt><dd data-pd-result="annualEV">—</dd></div><div><dt>Gasolina anual (€)</dt><dd data-pd-result="annualPetrol">—</dd></div><div><dt>Diferencia gasolina − carga en casa (€)</dt><dd data-pd-result="annualDifference">—</dd></div><div><dt>Red al año (kWh)</dt><dd data-pd-result="annualGridKwh">—</dd></div><div><dt>Casa al año (kWh de red)</dt><dd data-pd-result="annualHomeKwh">—</dd></div><div><dt>Pública al año (kWh de red)</dt><dd data-pd-result="annualPublicKwh">—</dd></div><div><dt>Coste anual en casa según reparto (€)</dt><dd data-pd-result="annualHomeCost">—</dd></div><div><dt>Coste anual público según reparto (€)</dt><dd data-pd-result="annualPublicCost">—</dd></div><div><dt>Electricidad anual con reparto de carga (€)</dt><dd data-pd-result="annualMixed">—</dd></div><div><dt>Diferencia gasolina − carga mixta (€)</dt><dd data-pd-result="annualMixedDifference">—</dd></div></dl>
     <p>Solo energía; usa las tarifas introducidas y una eficiencia común. Excluye cuotas, seguro, mantenimiento, impuestos, depreciación y financiación.</p>
     <h3>Comparar cuota de recarga pública</h3>
     <p>Introduce las condiciones que te ofrezcan. No contrata servicios ni obtiene tarifas actuales.</p>
@@ -724,6 +724,35 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     </dl>
     <p id="pd-budget-note" role="status"></p>
     <p>La reserva de neumáticos distribuye el coste según kilómetros estimados; no predice desgaste ni fecha de sustitución. Sin financiación, depreciación, precio del coche ni previsión de averías. Si usas cuota de recarga, introduce su tarifa efectiva en el presupuesto energético y la cuota en otros gastos.</p>
+    </details>
+    <details class="pd-section" id="pd-section-puma"><summary>Comparativa Tesla / Ford Puma</summary>
+      <h3>Gastos de uso del Ford Puma</h3>
+      <p>Compara ambos coches con los mismos kilómetros anuales del presupuesto. Usa el consumo de gasolina y el precio por litro introducidos en Costes y presupuesto. Completa solo importes conocidos o hipótesis propias; escribe 0 si no aplica.</p>
+      <div class="form-grid pd-grid">
+        <label>Seguro anual (€)<input type="number" inputmode="decimal" min="0" max="20000" step=".01" data-pd-input="pumaInsurance" placeholder="Sin dato"></label>
+        <label>Impuestos y tasas anuales (€)<input type="number" inputmode="decimal" min="0" max="10000" step=".01" data-pd-input="pumaTax" placeholder="Sin dato"></label>
+        <label>Mantenimiento anual sin neumáticos (€)<input type="number" inputmode="decimal" min="0" max="20000" step=".01" data-pd-input="pumaMaintenance" placeholder="Sin dato"></label>
+        <label>Aparcamiento anual (€)<input type="number" inputmode="decimal" min="0" max="30000" step=".01" data-pd-input="pumaParking" placeholder="Sin dato"></label>
+        <label>Otros gastos anuales (€)<input type="number" inputmode="decimal" min="0" max="30000" step=".01" data-pd-input="pumaOther" placeholder="Sin dato"></label>
+        <label>Precio de un juego de neumáticos (€)<input type="number" inputmode="decimal" min="0" max="10000" step=".01" data-pd-input="pumaTireCost" placeholder="Sin dato"></label>
+        <label>Duración supuesta del juego (km)<input type="number" inputmode="decimal" min="1" max="200000" step="1" data-pd-input="pumaTireLifeKm" placeholder="Sin dato"></label>
+      </div>
+      <p id="pd-operating-note" role="status"></p>
+      <table class="pd-comparison" id="pd-operating-table"><caption>Coste estimado de uso (euros al año, salvo indicación)</caption>
+        <thead><tr><th scope="col">Concepto</th><th scope="col">Tesla</th><th scope="col">Puma</th><th scope="col">Puma − Tesla</th></tr></thead><tbody>
+        <tr><th scope="row">Energía / gasolina</th><td data-pd-operating="energy:tesla">—</td><td data-pd-operating="energy:puma">—</td><td data-pd-operating="energy:delta">—</td></tr>
+        <tr><th scope="row">Seguro</th><td data-pd-operating="insurance:tesla">—</td><td data-pd-operating="insurance:puma">—</td><td data-pd-operating="insurance:delta">—</td></tr>
+        <tr><th scope="row">Impuestos</th><td data-pd-operating="tax:tesla">—</td><td data-pd-operating="tax:puma">—</td><td data-pd-operating="tax:delta">—</td></tr>
+        <tr><th scope="row">Mantenimiento</th><td data-pd-operating="maintenance:tesla">—</td><td data-pd-operating="maintenance:puma">—</td><td data-pd-operating="maintenance:delta">—</td></tr>
+        <tr><th scope="row">Aparcamiento</th><td data-pd-operating="parking:tesla">—</td><td data-pd-operating="parking:puma">—</td><td data-pd-operating="parking:delta">—</td></tr>
+        <tr><th scope="row">Otros gastos</th><td data-pd-operating="other:tesla">—</td><td data-pd-operating="other:puma">—</td><td data-pd-operating="other:delta">—</td></tr>
+        <tr><th scope="row">Neumáticos</th><td data-pd-operating="tires:tesla">—</td><td data-pd-operating="tires:puma">—</td><td data-pd-operating="tires:delta">—</td></tr>
+        <tr><th scope="row">Total anual</th><td data-pd-operating="annual:tesla">—</td><td data-pd-operating="annual:puma">—</td><td data-pd-operating="annual:delta">—</td></tr>
+        <tr><th scope="row">Media mensual</th><td data-pd-operating="monthly:tesla">—</td><td data-pd-operating="monthly:puma">—</td><td data-pd-operating="monthly:delta">—</td></tr>
+        <tr><th scope="row">Coste (€/km)</th><td data-pd-operating="perKm:tesla">—</td><td data-pd-operating="perKm:puma">—</td><td data-pd-operating="perKm:delta">—</td></tr>
+        </tbody></table>
+      <p>No incluye compra, financiación, depreciación ni gastos iniciales. La reserva de neumáticos es teórica, no una previsión de desgaste.</p>
+      <button type="button" class="btn-secundario" id="pd-operating-report">Exportar comparativa de uso (.txt)</button>
     </details>
     <details class="pd-section" id="pd-section-maintenance"><summary>Mantenimiento</summary>
     <h3>Preparar mantenimiento</h3>

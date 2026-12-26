@@ -5,7 +5,7 @@ const crypto=require('node:crypto');
 const fs=require('node:fs/promises');
 const {lanzarChromium,urlIndexHtml}=require('./helpers/browser');
 const sizes=[['small',320,640],['mobile',390,844],['tablet',768,1024],['desktop',1440,900],['tesla',1920,1080]];
-const fixture={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4},checks:{docs:true,insurance:true,charge:true}};
+const fixture={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,annualKm:15000,publicShare:25,insuranceAnnual:600,taxAnnual:100,maintenanceAnnual:150,parkingAnnual:0,otherAnnual:60,tireSetCost:800,tireLifeKm:40000,petrolConsumption:6,petrolPrice:1.6,pumaInsurance:500,pumaTax:100,pumaMaintenance:350,pumaParking:0,pumaOther:60,pumaTireCost:600,pumaTireLifeKm:40000},checks:{docs:true,insurance:true,charge:true}};
 function emitCapture(name,buffer){
   const b64=buffer.toString('base64');
   console.log('VISUAL_CAPTURE '+JSON.stringify({name,bytes:buffer.length,sha256:crypto.createHash('sha256').update(buffer).digest('hex'),chunks:Math.ceil(b64.length/3000)}));
@@ -53,13 +53,21 @@ function emitCapture(name,buffer){
         assert.equal(await page.evaluate(()=>document.activeElement.parentElement.id),'pd-section-budget');
         assert(await page.locator('#pd-section-budget').evaluate(e=>e.open));
 
-        for(const section of ['delivery','charge','travel','budget','maintenance','battery','compare','files']){
+        for(const section of ['delivery','charge','travel','budget','puma','maintenance','battery','compare','files']){
           const el=page.locator('#pd-section-'+section);
           if(!await el.evaluate(e=>e.open))await el.locator(':scope > summary').click();
           const failures=await el.evaluate(e=>[...e.querySelectorAll('input:not([type=checkbox]),button,summary')].filter(x=>x.getClientRects().length&&x.getBoundingClientRect().height<43.5).map(x=>x.id||x.dataset.pdInput||x.tagName));
           assert.deepEqual(failures,[],name+' '+scheme+' '+section+' touch controls');
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+scheme+' '+section+' overflow');
           if(section==='charge')assert.equal(await page.locator('[data-pd-result=range]').textContent(),'500');
+          if(section==='puma'){
+            assert.equal(await page.locator('[data-pd-operating="annual:delta"]').textContent(),'840');
+            assert(await page.locator('#pd-operating-table').evaluate(table=>table.scrollWidth<=table.clientWidth));
+            if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark')){
+              await page.locator('#pd-operating-table').evaluate(e=>e.scrollIntoView({block:'center'}));
+              emitCapture(name+'-puma',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+            }
+          }
           if(section==='files'){
             await page.locator('#pd-import-file').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',version:1,inputs:{capacity:80,homeRate:0},checks:{insurance:true},reference:{capacity:75,consumption:15}}))});
             await page.locator('#pd-import-preview').waitFor({state:'visible'});
