@@ -1,0 +1,204 @@
+{
+  "date": "2026-12-28",
+  "scope": "isolated loopback-only browser with synthetic planning, never production",
+  "runtime": "2621b6c47d52530d49fcf229aa4b5568e0d3247f",
+  "tree": "94aac2c6b20c4c0e04e6d41196c6709d581770bf",
+  "previousAttempt": {
+    "run": 52336205011,
+    "visual": "8/10 passed; file:// Tesla presentation reload timed out; rerun on isolated HTTP origin"
+  },
+  "ci": {
+    "run": 52336937688,
+    "job": 161870056723,
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/setup-node@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Install locked dependencies and Chromium",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Real browser, temporary profile and synthetic local origin",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Visual QA, screenshots and accessible touch controls",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Full regression, isolated from external network",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Backup contract tests, local only",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/setup-node@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "checks": {
+    "unit": 106,
+    "regression": 53,
+    "visual": 10,
+    "device": 10,
+    "browser": 2,
+    "security": 28,
+    "pins": 16,
+    "migrations": 9,
+    "backup": 19,
+    "backupContract": 12
+  },
+  "benchmarks": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "startupMs": 556,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 569,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 3.1000000000058208,
+        "p95Ms": 4.30000000000291,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "startupMs": 519,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 571,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 2.900000000008731,
+        "p95Ms": 4.099999999991269,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    }
+  ],
+  "contrasts": [
+    "small light 5.07",
+    "small dark 5.83",
+    "mobile light 5.07",
+    "mobile dark 5.83",
+    "tablet light 5.07",
+    "tablet dark 5.83",
+    "desktop light 5.07",
+    "desktop dark 5.83"
+  ],
+  "captures": [
+    {
+      "name": "mobile-start",
+      "bytes": 42071,
+      "sha256": "912c12106d3893af013a01b6a5a1b8a7cf38bd38782db65cdaec96ec7b5d0fc5",
+      "chunks": 19
+    },
+    {
+      "name": "mobile-overview",
+      "bytes": 35743,
+      "sha256": "1faad77b0baac6573cb59f1113089ca2644fb56484b820c31b69dd163ac46d2a",
+      "chunks": 16
+    },
+    {
+      "name": "mobile-puma",
+      "bytes": 32295,
+      "sha256": "c97f92d815fa0bfd5c695d3f1ed4e12de1e1a2691d0c02ba3277ef5adc9e72a7",
+      "chunks": 15
+    },
+    {
+      "name": "mobile-import",
+      "bytes": 38698,
+      "sha256": "9b2493121f4272f49cf67a7416f2bfc6059f74235d191abb61083bdaaaf9526d",
+      "chunks": 18
+    },
+    {
+      "name": "mobile-light",
+      "bytes": 24976,
+      "sha256": "11674ea48dfc259e99e7982ab472cf0d1e09ced6451c5eb65e539e5d7898398f",
+      "chunks": 12
+    },
+    {
+      "name": "desktop-start",
+      "bytes": 87753,
+      "sha256": "1f9ab78d5d810a0311554d3f2bc628d939deefe2ca59f5c1eb4b6a23f57d07d8",
+      "chunks": 40
+    },
+    {
+      "name": "desktop-overview",
+      "bytes": 69710,
+      "sha256": "4a90f51e8f39a38a9c3d565ce1a21cbad6240e084a9a024b3250204f5388537f",
+      "chunks": 31
+    },
+    {
+      "name": "desktop-puma",
+      "bytes": 73483,
+      "sha256": "eac113d111f86e09eb5fc154862ab222c8ed566c36af11e98ff1d406c96fe466",
+      "chunks": 33
+    },
+    {
+      "name": "desktop-dark",
+      "bytes": 85166,
+      "sha256": "f1a9d9a617db6b867fcebab2daffa6421d50a3a8c6fb67dd781b319f10f9ca6e",
+      "chunks": 38
+    },
+    {
+      "name": "tesla-light",
+      "bytes": 90949,
+      "sha256": "fc507cd77e3a7f546d3aeb6028db5a628683d58f26eef50d567a3474de935546",
+      "chunks": 41
+    }
+  ],
+  "protectedMain": "9c5762a0479bbd45a2774b22650fa3af9058edc8",
+  "previousCandidate": "b7cbb362bb633919342a57c33619262c5206f87e",
+  "limitations": [
+    "Chromium viewports, not physical iPhone/Safari or Tesla browser",
+    "No Tesla real OAuth/vehicle data/commands",
+    "CSS transition and charts only; no new financial logic or telemetry",
+    "No production deployment"
+  ]
+}
