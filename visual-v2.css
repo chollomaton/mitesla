@@ -156,3 +156,14 @@ body[data-presentation="coche"] .card .val{font-size:36px}
 #vista-dashboard>.filtros button{display:inline-flex;align-items:center;gap:7px}
 #vista-dashboard>.filtros .ic-lbl{width:16px;height:16px;display:inline-flex}
 #vista-dashboard>.filtros .ic-lbl svg{width:100%;height:100%}
+
+/* A short, one-shot reveal in normal presentations; no continuous animation. */
+@media (min-width:900px){
+ #no-car-welcome .mt-image{display:block}
+ #no-car-welcome .mt-image img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:right center;aspect-ratio:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not([data-presentation="coche"]) #no-car-welcome:not([hidden]) .mt-intro{animation:mt-intro-reveal .38s cubic-bezier(.2,.8,.2,1) both}
+ @keyframes mt-intro-reveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+}
+.mt-history-chart{overflow:visible}

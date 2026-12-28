@@ -3,7 +3,11 @@
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
 const fs=require('node:fs/promises');
-const {lanzarChromium,urlIndexHtml}=require('./helpers/browser');
+const http=require('node:http');
+const path=require('node:path');
+const {lanzarChromium,PROJECT_ROOT}=require('./helpers/browser');
+const allowed=new Set(['index.html','app.js','pre-delivery.js','visual-v2.css','assets/model-y-studio.webp','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
+const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 const sizes=[['small',320,640],['mobile',390,844],['tablet',768,1024],['desktop',1440,900],['tesla',1920,1080]];
 const fixture={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,annualKm:15000,publicShare:25,insuranceAnnual:600,taxAnnual:100,maintenanceAnnual:150,parkingAnnual:0,otherAnnual:60,tireSetCost:800,tireLifeKm:40000,petrolConsumption:6,petrolPrice:1.6,pumaInsurance:500,pumaTax:100,pumaMaintenance:350,pumaParking:0,pumaOther:60,pumaTireCost:600,pumaTireLifeKm:40000},checks:{docs:true,insurance:true,charge:true}};
 function emitCapture(name,buffer){
@@ -13,14 +17,23 @@ function emitCapture(name,buffer){
 }
 (async()=>{
   const browser=await lanzarChromium();
+  // Real origin instead of file://, whose storage semantics vary by browser.
+  // SW behavior is covered by the separate offline browser suite.
+  const server=http.createServer(async(req,res)=>{
+    const u=new URL(req.url,'http://localhost');const name=u.pathname.replace(/^\/mitesla\//,'')||'index.html';
+    if(!u.pathname.startsWith('/mitesla/')||!allowed.has(name)){res.writeHead(404);res.end('Not found');return;}
+    res.setHeader('content-type',types[path.extname(name)]);res.end(await fs.readFile(path.join(PROJECT_ROOT,name)));
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port+'/mitesla/';
   try{
     for(const [name,width,height] of sizes)for(const scheme of ['light','dark']){
-      const ctx=await browser.newContext({viewport:{width,height},colorScheme:scheme,reducedMotion:'reduce'});
+      const ctx=await browser.newContext({viewport:{width,height},colorScheme:scheme,reducedMotion:'reduce',serviceWorkers:'block'});
       const page=await ctx.newPage();const errors=[];const network=[];
       page.on('pageerror',e=>errors.push(e.message));
-      await page.route(/^https?:/,r=>{network.push(r.request().url());return r.abort()});
-      await page.addInitScript(plan=>{if(location.protocol==='file:'&&!localStorage.getItem('mitesla-pre-delivery-v1'))localStorage.setItem('mitesla-pre-delivery-v1',JSON.stringify(plan));},fixture);
-      await page.goto(urlIndexHtml());
+      await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():(network.push(r.request().url()),r.abort()));
+      await page.addInitScript(({plan,origin})=>{if(location.origin===origin&&!localStorage.getItem('mitesla-pre-delivery-v1'))localStorage.setItem('mitesla-pre-delivery-v1',JSON.stringify(plan));},{plan:fixture,origin:new URL(base).origin});
+      await page.goto(base);
       await page.locator('#no-car-welcome img').evaluate(img=>img.decode());
       assert.equal(await page.locator('#no-car-welcome img').evaluate(img=>img.naturalWidth),1320);
       assert(await page.locator('#no-car-welcome').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}));
@@ -32,7 +45,8 @@ function emitCapture(name,buffer){
         await page.waitForFunction(()=>document.body.dataset.presentation==='coche'&&localStorage.getItem('mitesla-presentation')==='coche');
         assert.equal(await page.locator('#pd-open-planner').evaluate(e=>e.hidden),true);
         await page.reload();
-        await page.waitForFunction(()=>document.body.dataset.presentation==='coche'&&localStorage.getItem('mitesla-presentation')==='coche');
+        assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-presentation')),'coche','Persisted car presentation after reload');
+        assert.equal(await page.evaluate(()=>document.body.dataset.presentation),'coche','Runtime car presentation after reload: '+errors.join('; '));
         await page.locator('#pd-open-planner').waitFor({state:'hidden'});
         assert(!(await page.locator('#pd-open-planner').isVisible()));assert(!(await page.locator('#pre-delivery').isVisible()));
         assert(await page.locator('.nav-coche').isVisible());
@@ -150,5 +164,5 @@ function emitCapture(name,buffer){
       console.log('VISUAL_PASS '+name+' '+scheme+' '+width+'x'+height);
       await ctx.close();
     }
-  }finally{await browser.close()}
+  }finally{await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exit(1)});
