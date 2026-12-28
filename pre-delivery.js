@@ -333,6 +333,14 @@
       'Importes hipotéticos introducidos por el usuario. Para conservar supuestos, exporta el JSON de planificación.',
       '',...r.rows.map(row=>row.label+' | Tesla: '+cell(row.tesla)+' | Puma: '+cell(row.puma)+' | Diferencia: '+cell(row.delta)), ''].join('\n');
   }
+  // Chart appearance only. An incomplete pair never invents a comparable bar length.
+  function chartPair(a,b,share=false) {
+    const known=n=>Number.isFinite(n)&&n>=0;
+    const complete=known(a)&&known(b);
+    const scale=complete?(share?a+b:Math.max(a,b)):0;
+    return {complete,values:[known(a)?a:undefined,known(b)?b:undefined],
+      widths:scale>0&&Number.isFinite(scale)?[a/scale*100,b/scale*100]:[0,0]};
+  }
   // Capacity retention is a user-selected what-if, not state of health or a degradation forecast.
   // No age, mileage, chemistry, model capacity or charging curve is inferred.
   function batterySensitivity(raw) {
@@ -651,6 +659,18 @@
         : 'Completa el presupuesto energético mixto, los gastos fijos y la previsión de neumáticos. Introduce 0 solo para gastos que no correspondan.';
       const operating = operatingComparison(state);
       const operatingRows = new Map(operating.rows.map(row=>[row.key,row]));
+      const paintPair=(keys,pair,unit)=>{
+        for(let i=0;i<keys.length;i++){
+          for(const el of panel.querySelectorAll('[data-pd-chart-value="'+keys[i]+'"]'))
+            el.textContent=readable&&Number.isFinite(pair.values[i])?fmt.format(pair.values[i])+' '+unit:'Sin datos';
+          for(const el of panel.querySelectorAll('[data-pd-chart-bar="'+keys[i]+'"]'))
+            el.style.width=(readable?pair.widths[i]:0)+'%';
+        }
+      };
+      paintPair(['home','public'],chartPair(out.annualHomeKwh,out.annualPublicKwh,true),'kWh');
+      const totals=operatingRows.get('annual');
+      paintPair(['tesla','puma'],chartPair(totals.tesla,totals.puma),'€');
+
       const precise = new Intl.NumberFormat('es-ES',{maximumFractionDigits:4});
       for (const el of panel.querySelectorAll('[data-pd-operating]')) {
         const [key,column] = el.dataset.pdOperating.split(':');
@@ -813,5 +833,5 @@
     });
     render();
   }
-  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,planChanges,importPreviewText,calculate,routeScenario,routineScenario,homeWindow,subscriptionScenario,ownershipBudget,OPERATING_ROWS,operatingComparison,operatingReport,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
+  return Object.freeze({KEY,FIELDS,TASKS,PROFILE,MAX_IMPORT_BYTES,clean,valid,validatePlan,parseImport,planChanges,importPreviewText,calculate,routeScenario,routineScenario,homeWindow,subscriptionScenario,ownershipBudget,OPERATING_ROWS,operatingComparison,operatingReport,chartPair,batterySensitivity,energyWorksheet,COMPARISON,compareScenarios,comparisonReport,deviceReport,deviceReportText,mount});
 });

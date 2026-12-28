@@ -6,8 +6,8 @@ const http=require('node:http');
 const path=require('node:path');
 const {performance}=require('node:perf_hooks');
 const {lanzarChromium,PROJECT_ROOT}=require('./helpers/browser');
-const allowed=new Set(['index.html','app.js','pre-delivery.js','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
-const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webmanifest':'application/manifest+json'};
+const allowed=new Set(['index.html','app.js','pre-delivery.js','visual-v2.css','assets/model-y-studio.webp','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
+const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 (async()=>{
   const browser=await lanzarChromium();
   const server=http.createServer(async(req,res)=>{
@@ -79,8 +79,18 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       assert.equal(await page.locator('[data-pd-operating="annual:tesla"]').textContent(),format(1835));
       assert.equal(await page.locator('[data-pd-operating="annual:puma"]').textContent(),format(2675));
       assert.equal(await page.locator('[data-pd-operating="annual:delta"]').textContent(),format(840));
+      assert.equal(await page.locator('[data-pd-chart-value=home]').textContent(),format(1875)+' kWh');
+      assert.equal(await page.locator('[data-pd-chart-value=public]').textContent(),format(625)+' kWh');
+      assert.equal(await page.locator('[data-pd-chart-bar=home]').evaluate(el=>el.style.width),'75%');
+      assert.equal(await page.locator('[data-pd-chart-bar=public]').evaluate(el=>el.style.width),'25%');
+      assert.equal(await page.locator('[data-pd-chart-value=tesla]').textContent(),format(1835)+' €');
+      assert.equal(await page.locator('[data-pd-chart-value=puma]').textContent(),format(2675)+' €');
+      assert.equal(await page.locator('[data-pd-chart-bar=puma]').evaluate(el=>el.style.width),'100%');
       await page.locator('[data-pd-input="pumaParking"]').fill('');await page.locator('[data-pd-input="pumaParking"]').press('Tab');
       assert.equal(await page.locator('[data-pd-operating="annual:puma"]').textContent(),'—');
+      assert.equal(await page.locator('[data-pd-chart-value=puma]').textContent(),'Sin datos');
+      assert.equal(await page.locator('[data-pd-chart-bar=puma]').evaluate(el=>el.style.width),'0%');
+      assert.equal(await page.locator('[data-pd-chart-bar=tesla]').evaluate(el=>el.style.width),'0%');
       await page.locator('[data-pd-input="pumaParking"]').fill('0');await page.locator('[data-pd-input="pumaParking"]').press('Tab');
       const [opReport]=await Promise.all([page.waitForEvent('download'),page.locator('#pd-operating-report').click()]);
       assert.match(await fs.readFile(await opReport.path(),'utf8'),/Tesla: 1835.*Puma: 2675.*Diferencia: 840/);
@@ -159,6 +169,9 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
       assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
       await page.locator('#pd-section-puma > summary').click();assert.equal(await page.locator('[data-pd-operating="annual:puma"]').textContent(),format(2675));
+      assert(await page.locator('#no-car-welcome img').evaluate(async img=>{await img.decode();return img.complete&&img.naturalWidth===1320;}),'Offline hero image');
+      assert.equal(await page.locator('#no-car-welcome').evaluate(el=>getComputedStyle(el).display),'grid');
+      assert.equal(await page.locator('[data-pd-chart-value=puma]').textContent(),format(2675)+' €');
       assert.deepEqual(errors,[]);assert(!network.some(u=>/oauth|vehicles|vehicle_data|command/i.test(u)));
       console.log(JSON.stringify({viewport,startupMs:Math.round(startup),status:'PASS',offline:true,offlineReloadMs:Math.round(performance.now()-offlineStart),multiTab:true,neighborCachesPreserved:true,benchmark,zeroTeslaCalls:true}));
       await ctx.close();

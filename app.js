@@ -771,7 +771,7 @@ function confirmarAccion(titulo, texto, onConfirmar, textoBoton, seguro){
 }
 
 /* ---------- Versión de la app instalada (para saber si está al día) ---------- */
-var APP_VERSION = '2026.12.26-pre-delivery-v2.12';
+var APP_VERSION = '2026.12.28-pre-delivery-v2.13-visual';
 
 /* ---------- Modelo de datos (semilla + localStorage) ---------- */
 var SCHEMA_VERSION = 2;
@@ -2815,6 +2815,15 @@ document.getElementById('proy-km').addEventListener('input', function(){
 })();
 
 /* ---------- Gráfico: coste medio por km, evolución acumulada mes a mes ---------- */
+/* Presentation grid for existing charts; coordinates are generated from the same viewBox. */
+function cuadriculaVisual(w,h,pad,bottom){
+  var y0=pad, y1=h-bottom;
+  var d=[0,1,2,3].map(function(i){
+    var y=(y0+(y1-y0)*i/3).toFixed(1);
+    return 'M'+pad+' '+y+'H'+(w-pad);
+  }).join(' ');
+  return '<path class="mt-chart-grid" d="'+d+'" aria-hidden="true"/>';
+}
 function dibujarChartCosteKm(){
   var cont = document.getElementById('chart-coste-km');
   if(!cont) return;
@@ -2850,11 +2859,11 @@ function dibujarChartCosteKm(){
     return [x,y];
   });
   var linea = pts.map(function(p,i){ return (i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ');
-  var puntos = pts.map(function(p){ return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="var(--ok)"/>'; }).join('');
+  var puntos = pts.map(function(p,i){ return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="var(--ok)"><title>'+datos[i].m+': '+Number(datos[i].v).toFixed(4)+' €/km</title></circle>'; }).join('');
   var labels = datos.map(function(d,i){
     return '<text x="'+pts[i][0]+'" y="'+(h-2)+'" font-size="10" fill="var(--txt3)" text-anchor="middle">'+d.m+'</text>';
   }).join('');
-  cont.innerHTML = '<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="overflow:visible">'+
+  cont.innerHTML = '<svg class="mt-history-chart" role="img" aria-label="Evolución del coste acumulado por kilómetro" viewBox="0 0 '+w+' '+h+'">' + cuadriculaVisual(w,h,pad,pad) +
     '<path d="'+linea+'" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'+
     puntos + labels + '</svg>';
 }
@@ -3998,6 +4007,9 @@ var VISTAS_EN_MAS = ['bateria','economia','estadisticas','ajustes'];
 function mostrar(nombre){
   var clave = vistas[nombre] ? nombre : 'proximamente';
   Object.keys(vistas).forEach(function(k){ vistas[k].style.display = (k === clave) ? '' : 'none'; });
+  var tituloVisual=document.getElementById('mt-page-title');
+  var nombresVisuales={dashboard:'Inicio',cargas:'Cargas',viajes:'Viajes',mapa:'Mapa',bateria:'Batería',economia:'Economía',estadisticas:'Estadísticas',ajustes:'Ajustes',mas:'Más',proximamente:'Próximamente'};
+  if(tituloVisual) tituloVisual.textContent=nombresVisuales[clave];
   var claveNav = VISTAS_EN_MAS.indexOf(clave)!==-1 ? 'mas' : clave;
   btns.forEach(function(x){
     // El nav inferior (móvil) agrupa batería/economía/estadísticas/ajustes bajo "Más" (claveNav);
@@ -4208,14 +4220,14 @@ function dibujarChartBateria(){
   });
   var linea = pts.map(function(p,i){ return (i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' ');
   var area = linea + ' L'+pts[pts.length-1][0]+','+(h-pad)+' L'+pts[0][0]+','+(h-pad)+' Z';
-  var puntos = pts.map(function(p){
-    return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#0a84ff"/>';
+  var puntos = pts.map(function(p,i){
+    return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#0a84ff"><title>'+datos[i].m+': '+Number(datos[i].v).toFixed(1)+' %</title></circle>';
   }).join('');
   var labels = datos.map(function(d,i){
     return '<text x="'+pts[i][0]+'" y="'+(h-2)+'" font-size="10" fill="var(--txt3)" text-anchor="middle">'+d.m+'</text>';
   }).join('');
   document.getElementById('chart-bateria').innerHTML =
-    '<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="overflow:visible">' +
+    '<svg class="mt-history-chart" role="img" aria-label="Historial de capacidad de batería" viewBox="0 0 '+w+' '+h+'">' + cuadriculaVisual(w,h,pad,pad) +
     '<defs><linearGradient id="gb" x1="0" y1="0" x2="0" y2="1">'+
     '<stop offset="0" stop-color="#0a84ff" stop-opacity=".22"/>'+
     '<stop offset="1" stop-color="#0a84ff" stop-opacity="0"/></linearGradient></defs>'+
@@ -4247,11 +4259,12 @@ function dibujarChartKmMes(){
     var x = pad + i*(bw+gap);
     var bh = (d.v/max)*(h-pad-24);
     var y = h-24-bh;
-    return '<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="6" fill="'+(i===datos.length-1?'#e8342a':'rgba(10,132,255,.55)')+'"/>'+
+    return '<rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="5" fill="'+(i===datos.length-1?'#c52639':'#6486b0')+'"><title>'+d.m+': '+Number(d.v).toFixed(1)+' km</title></rect>'+
+      '<text x="'+(x+bw/2)+'" y="'+Math.max(11,y-4)+'" font-size="8" fill="var(--txt2)" text-anchor="middle">'+Math.round(d.v)+'</text>'+
       '<text x="'+(x+bw/2)+'" y="'+(h-8)+'" font-size="10" fill="var(--txt3)" text-anchor="middle">'+d.m+'</text>';
   }).join('');
   cont.innerHTML = datos.some(function(d){return d.v>0;})
-    ? '<svg viewBox="0 0 '+w+' '+h+'" width="100%" style="overflow:visible">'+barras+'</svg>'
+    ? '<svg class="mt-history-chart" role="img" aria-label="Kilómetros por mes" viewBox="0 0 '+w+' '+h+'">'+cuadriculaVisual(w,h,pad,24)+barras+'</svg>'
     : '<div class="vacio" style="padding:20px 0"><span class="em">📊</span><p>Registra viajes para ver tus kilómetros por mes.</p></div>';
 }
 

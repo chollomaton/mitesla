@@ -1,0 +1,158 @@
+/* Mi Tesla — visual candidate. Presentation only; no new permissions or runtime resources. */
+:root{
+ --mt-accent:#b91f32;--mt-accent-wash:#fce8eb;--mt-panel:#fff;
+ --mt-border:#dfe3e9;--mt-muted:#5b6472;--mt-track:#e5e9ef;
+ --mt-shadow:0 12px 35px rgba(28,36,49,.065),0 1px 3px rgba(28,36,49,.045);
+ --mt-blue:#275b9e;--mt-green:#207c55;
+}
+@media(prefers-color-scheme:dark){
+ :root:not([data-tema="claro"]){--mt-accent:#ff8792;--mt-accent-wash:#3c2228;--mt-panel:#191e26;--mt-border:#303844;--mt-muted:#adb8c6;--mt-track:#303845;--mt-shadow:0 10px 24px rgba(0,0,0,.24);--mt-blue:#8cb9f5;--mt-green:#6bd3a5}
+}
+html[data-tema="oscuro"]{--mt-accent:#ff8792;--mt-accent-wash:#3c2228;--mt-panel:#191e26;--mt-border:#303844;--mt-muted:#adb8c6;--mt-track:#303845;--mt-shadow:0 10px 24px rgba(0,0,0,.24);--mt-blue:#8cb9f5;--mt-green:#6bd3a5}
+body{background-image:radial-gradient(860px 420px at 85% -9%,rgba(107,121,147,.105),transparent 80%)}
+.wrap{padding-top:22px}
+.top{border-bottom-color:var(--mt-border);gap:10px}
+.top .pill{white-space:nowrap;max-width:100%;font-size:12px}
+#btn-busqueda-global{width:44px;justify-content:center;flex-shrink:0;border-radius:12px}
+.mt-page-title{display:none}
+.logo-badge{box-shadow:0 2px 8px rgba(218,35,50,.12)}
+/* Hero: local editorial image, no assertion about the actual car or its telemetry. */
+#no-car-welcome{position:relative;display:grid;grid-template-columns:minmax(0, .82fr) minmax(0,1.18fr);align-items:stretch;overflow:hidden;padding:0;border-radius:24px;border:1px solid #3c4653;background:#1a2028;color:#f7f9fc;box-shadow:0 16px 38px rgba(11,19,32,.16);margin-bottom:20px}
+#no-car-welcome[hidden]{display:none}
+.mt-intro{min-width:0;padding:clamp(22px,3vw,40px);display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+#no-car-welcome .mt-intro h2{font-size:clamp(26px,3.8vw,46px);line-height:1.04;font-weight:720;letter-spacing:-.045em;max-width:12ch;overflow-wrap:normal}
+#no-car-welcome .mt-profile{color:#c3ccd8;font-size:13px;font-weight:650;line-height:1.5;margin:0 0 15px}
+#no-car-welcome .mt-intro p{color:#d1d8e2;line-height:1.55;font-size:14px;max-width:42ch}
+#no-car-welcome .pd-actions{margin-top:16px;flex-direction:column;align-items:flex-start}
+#no-car-welcome .pd-actions button{margin:0;flex:none;width:100%;max-width:290px}
+#no-car-welcome .btn-primario{background:#c52639;color:#fff;box-shadow:0 5px 16px rgba(197,38,57,.22)}
+#no-car-welcome .btn-secundario{border:1px solid #5b6674;background:transparent;color:#f7f9fc}
+#no-car-welcome .mt-image{margin:0;position:relative;min-width:0;display:grid;align-content:center;background:radial-gradient(ellipse at 68% 50%,#3a3b3e,#1a2028 77%);overflow:hidden}
+.mt-image img{display:block;width:100%;height:auto;object-fit:contain;aspect-ratio:1320 / 743}
+#no-car-welcome .mt-image figcaption{position:absolute;bottom:10px;right:12px;background:rgba(15,21,29,.92);color:#e8edf4;padding:5px 8px;border-radius:6px;font-size:10px;line-height:1.25;max-width:90%}
+@media(max-width:899px){
+ #no-car-welcome{grid-template-columns:1fr;padding:0}
+ #no-car-welcome .mt-image{grid-row:1}
+ .mt-intro{padding:21px 20px 24px}
+ #no-car-welcome .mt-intro h2{font-size:clamp(27px,7vw,37px);max-width:100%}
+ #no-car-welcome .mt-profile{margin-bottom:11px;font-size:12px}
+ #no-car-welcome .pd-actions{flex-direction:row;align-items:stretch}
+ #no-car-welcome .pd-actions button{flex:1 1 120px;width:auto;max-width:none;padding:11px 9px;font-size:13px}
+}
+@media(min-width:900px){
+ body:not([data-presentation="coche"]){padding-left:216px}
+ body:not([data-presentation="coche"]) .nav-escritorio{width:216px;padding:24px 12px;background:var(--mt-panel);border-color:var(--mt-border);backdrop-filter:none;-webkit-backdrop-filter:none;gap:3px}
+ .nav-escritorio-marca{padding:5px 10px 24px;gap:10px;font-size:18px;letter-spacing:-.04em}
+ .nav-escritorio button{min-height:44px;padding:8px 11px;gap:11px;border-radius:9px;font-size:14px;font-weight:550;position:relative}
+ .nav-escritorio button .ic{width:24px;height:24px;border-radius:6px}
+ .nav-escritorio button.on{background:var(--mt-accent-wash);color:var(--mt-accent);box-shadow:inset 3px 0 var(--mt-accent);font-weight:700}
+ .nav-escritorio-sep{margin:10px 9px}
+ body:not([data-presentation="coche"]) .top .marca{display:none}
+ body:not([data-presentation="coche"]) .mt-page-title{display:block;font-weight:650;font-size:18px;letter-spacing:-.02em}
+ body:not([data-presentation="coche"]) .wrap{max-width:1240px;padding:26px 28px 54px}
+ body:not([data-presentation="coche"]) #toast{left:calc(50% + 108px)}
+}
+@media(max-width:899px){
+ .nav{border-top-color:var(--mt-border);padding-top:7px;box-shadow:0 -4px 18px rgba(20,30,45,.05)}
+ .nav button{font-size:11px;font-weight:550}
+ .nav button.on{color:var(--mt-accent);font-weight:700}
+ .nav button.on .ic{background:var(--mt-accent-wash);transform:none}
+ .nav button.on .ic svg{stroke:currentColor}
+}
+/* Coherent cards and forms. Keep semantic status colors and all existing controls intact. */
+.card,.lista,.polish-note,.hero,.estado-sync{background:var(--mt-panel);border-color:var(--mt-border);box-shadow:var(--mt-shadow);border-radius:18px}
+.card{padding:18px}
+.grid2{gap:12px}
+.card .lbl{font-size:13px;letter-spacing:0;text-transform:none;color:var(--mt-muted);margin-bottom:10px;line-height:1.4}
+.card .lbl .ic-lbl{width:28px;height:28px;padding:5px;background:var(--fill);border-radius:8px;opacity:1;color:var(--mt-blue)}
+.card .val{font-size:clamp(19px,2.1vw,30px);letter-spacing:-.035em;line-height:1.2}
+.card .sub{line-height:1.4;color:var(--mt-muted);font-size:12px}
+.hero{padding:22px}
+.hero::before{display:none}
+.hero-top .modelo{text-transform:none;color:var(--mt-muted);letter-spacing:.01em}
+.bateria-num{background:none;-webkit-text-fill-color:var(--txt);color:var(--txt);font-size:48px}
+.hero .barra{height:12px;background:var(--mt-track);box-shadow:none}
+.hero .barra i{background:linear-gradient(90deg,#23835c,#66d3a1);box-shadow:none}
+.hero-foot{flex-wrap:wrap;gap:9px;line-height:1.45}
+.ahorro{background:linear-gradient(130deg,#26394f,#182534);border:1px solid #3c4f65;border-radius:18px;box-shadow:var(--mt-shadow);padding:24px}
+.ahorro .lbl{font-size:13px;text-transform:none;letter-spacing:0;color:#e5eaf2}
+.ahorro .val{font-size:36px;font-variant-numeric:tabular-nums}
+.ahorro .sub{color:#d6e0ec}
+.ahorro::after{display:none}
+.sec{margin-bottom:22px}
+.sec-h{padding:0 2px 10px;gap:8px;align-items:center}
+.sec-h h2,.titulo-vista{font-weight:700;letter-spacing:-.03em}
+.sec-h h2{font-size:19px}
+.titulo-vista{font-size:clamp(24px,3vw,32px);margin-bottom:20px}
+.fila{padding:14px 16px}
+.ico{border-radius:11px}
+.form-grid label{color:var(--mt-muted);font-size:13px;font-weight:650;line-height:1.3}
+.form-grid input,.form-grid select,.input-inline{border:1px solid var(--mt-border);border-radius:10px}
+.btn-primario{background:#b91f32;color:#fff;box-shadow:0 3px 9px rgba(185,31,50,.16)}
+.btn-secundario{border:1px solid var(--mt-border);color:var(--txt);background:var(--fill);box-shadow:none}
+.btn-primario:active,.btn-secundario:active{transform:translateY(1px)}
+.filtros button{box-shadow:none;border:1px solid var(--mt-border)}
+.filtros button.on{background:#b91f32;color:white;border-color:#b91f32;box-shadow:none}
+#modal-caja,#busqueda-global-caja{background:var(--mt-panel);border:1px solid var(--mt-border);box-shadow:0 24px 70px rgba(0,0,0,.24)}
+/* Planning: legible hierarchy, distinct interactive disclosures, chart labels always textual. */
+.pd-panel{padding:22px}
+#pd-summary{font-size:clamp(19px,2vw,24px);letter-spacing:-.035em;padding:12px 0;font-weight:750}
+.pd-panel summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:none}
+.pd-panel summary::-webkit-details-marker{display:none}
+.pd-panel summary::after{content:"";width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 5px 5px 4px;flex:none;transition:transform .18s ease}
+.pd-panel details[open]>summary::after,#pre-delivery[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+.pd-panel .pd-section{border:1px solid var(--mt-border);background:var(--sunk);border-radius:13px;margin:9px 0;padding:0 14px 4px}
+.pd-panel .pd-section[open]{background:var(--mt-panel);padding-bottom:18px}
+.pd-panel .pd-section>summary{min-height:52px;padding:11px 0;color:var(--txt);font-weight:680;line-height:1.28}
+.pd-panel .pd-section[open]>summary{color:var(--mt-accent);border-bottom:1px solid var(--mt-border);margin-bottom:14px}
+.pd-panel h3{line-height:1.3;font-size:17px;font-weight:720}
+.pd-overview{gap:10px}
+.pd-overview button{border:1px solid var(--mt-border);border-radius:13px;background:var(--sunk);padding:14px;min-height:94px;box-shadow:none;transition:border-color .15s,background .15s,transform .15s}
+.pd-overview button:hover{border-color:var(--mt-accent)}
+.pd-overview-label{color:var(--mt-muted)}
+.pd-overview strong{font-size:clamp(1.05rem,2.1vw,1.6rem)}
+#pd-progress-bar{height:10px;accent-color:#24864a;border-radius:10px;overflow:hidden}
+#pd-progress-bar::-webkit-progress-bar{background:var(--mt-track)}
+#pd-progress-bar::-webkit-progress-value{background:linear-gradient(90deg,#207b53,#4ebd88)}
+.pd-results{gap:9px}
+.pd-results div{border:1px solid var(--mt-border);padding:12px;border-radius:11px;background:var(--sunk)}
+.pd-results dt{font-size:12px;line-height:1.35;color:var(--mt-muted)}
+.pd-results dd{font-size:18px;letter-spacing:-.02em}
+.pd-comparison{font-size:.875rem;line-height:1.4}
+.pd-comparison th,.pd-comparison td{padding:11px 4px;border-bottom:1px solid var(--mt-border)}
+.pd-comparison thead th{background:var(--sunk);color:var(--mt-muted)}
+.pd-comparison tbody tr:nth-child(even){background:var(--fill)}
+#pd-operating-table tbody tr:nth-last-child(-n+3){font-weight:700;color:var(--txt)}
+.mt-chart{padding:16px;margin:15px 0;border:1px solid var(--mt-border);border-radius:14px;background:var(--sunk)}
+.mt-chart figcaption{font-size:14px;color:var(--txt);font-weight:700;line-height:1.3;margin-bottom:12px}
+.mt-chart-row{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px 10px;align-items:center;margin:14px 0}
+.mt-chart-row span,.mt-chart-row strong{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.3}
+.mt-chart-row strong{font-weight:700}
+.mt-chart-track{grid-column:1/-1;background:var(--mt-track);height:12px;border-radius:99px;overflow:hidden}
+.mt-chart-track i{height:100%;display:block;width:0;border-radius:99px;background:linear-gradient(90deg,#ad2033,#e05b69);transition:width .34s cubic-bezier(.2,.8,.2,1)}
+.mt-chart-track i.mt-secondary{background:linear-gradient(90deg,#41648b,#83a6ca)}
+.mt-chart-track i.mt-green{background:linear-gradient(90deg,#23835c,#57bc93)}
+.mt-history-chart{display:block;max-height:300px;width:100%;font-variant-numeric:tabular-nums}
+.mt-history-chart .mt-chart-grid{stroke:var(--mt-border);stroke-width:.7;fill:none;stroke-dasharray:3 3}
+.mt-history-chart text{font-weight:550}
+@media(max-width:480px){
+ .wrap{padding-top:16px}.top{padding-left:14px;padding-right:10px}.top h1{font-size:18px}
+ .top .pill{padding:6px 8px;font-size:11px}.pd-panel{padding:14px}.pd-panel .pd-section{padding-left:10px;padding-right:10px}
+ .card{padding:13px}.card .lbl{gap:5px;font-size:12px}.card .lbl .ic-lbl{width:23px;height:23px;padding:4px}
+ .pd-overview{gap:8px}.pd-overview button{padding:11px;min-height:87px}
+ .pd-comparison{font-size:.78rem}.pd-comparison td,.pd-comparison th{padding:9px 3px}
+ .mt-chart{padding:12px}.mt-chart-row strong{max-width:130px}
+}
+/* Vehicle presentation: no elaborate interactions or pulsing decorative content. */
+body[data-presentation="coche"] #no-car-welcome{padding:0;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+body[data-presentation="coche"] #no-car-welcome .mt-intro{padding:32px}
+body[data-presentation="coche"] #no-car-welcome .mt-intro h2{font-size:clamp(28px,4vw,48px)}
+body[data-presentation="coche"] #no-car-welcome .mt-intro p{font-size:18px}
+body[data-presentation="coche"] .nav-coche{border-color:var(--mt-border)}
+body[data-presentation="coche"] .nav-coche button.on{background:var(--mt-accent-wash);color:var(--mt-accent);box-shadow:inset 0 -3px var(--mt-accent)}
+body[data-presentation="coche"] .card .val{font-size:36px}
+@media(max-width:700px){body[data-presentation="coche"] #no-car-welcome{grid-template-columns:1fr}body[data-presentation="coche"] #no-car-welcome .mt-intro{padding:20px}}
+@media(prefers-reduced-motion:reduce){.mt-chart-track i,.pd-panel summary::after{transition:none!important}}
+#vista-dashboard>.filtros button{display:inline-flex;align-items:center;gap:7px}
+#vista-dashboard>.filtros .ic-lbl{width:16px;height:16px;display:inline-flex}
+#vista-dashboard>.filtros .ic-lbl svg{width:100%;height:100%}

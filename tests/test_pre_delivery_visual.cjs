@@ -21,7 +21,11 @@ function emitCapture(name,buffer){
       await page.route(/^https?:/,r=>{network.push(r.request().url());return r.abort()});
       await page.addInitScript(plan=>{if(location.protocol==='file:'&&!localStorage.getItem('mitesla-pre-delivery-v1'))localStorage.setItem('mitesla-pre-delivery-v1',JSON.stringify(plan));},fixture);
       await page.goto(urlIndexHtml());
-      if(name==='mobile'&&scheme==='light')emitCapture('mobile-start',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+      await page.locator('#no-car-welcome img').evaluate(img=>img.decode());
+      assert.equal(await page.locator('#no-car-welcome img').evaluate(img=>img.naturalWidth),1320);
+      assert(await page.locator('#no-car-welcome').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}));
+      if(name==='desktop')assert(await page.locator('#mt-page-title').isVisible());
+      if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark'))emitCapture(name+'-start',await page.screenshot({type:'jpeg',quality:70,animations:'disabled',scale:'css'}));
 
       if(name==='tesla'){
         await page.evaluate(()=>mostrar('ajustes'));await page.selectOption('#presentation-mode','coche');
@@ -47,7 +51,7 @@ function emitCapture(name,buffer){
         assert(await page.locator('.pd-overview button').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44&&b.scrollWidth<=b.clientWidth)));
         if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark')){
           await page.locator('#pd-summary').evaluate(e=>e.scrollIntoView({block:'start'}));
-          emitCapture(name+'-overview',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+          emitCapture(name+'-overview',await page.screenshot({type:'jpeg',quality:65,animations:'disabled',scale:'css'}));
         }
         await page.locator('[data-pd-jump=budget]').focus();await page.locator('[data-pd-jump=budget]').press('Enter');
         assert.equal(await page.evaluate(()=>document.activeElement.parentElement.id),'pd-section-budget');
@@ -59,13 +63,21 @@ function emitCapture(name,buffer){
           const failures=await el.evaluate(e=>[...e.querySelectorAll('input:not([type=checkbox]),button,summary')].filter(x=>x.getClientRects().length&&x.getBoundingClientRect().height<43.5).map(x=>x.id||x.dataset.pdInput||x.tagName));
           assert.deepEqual(failures,[],name+' '+scheme+' '+section+' touch controls');
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' '+scheme+' '+section+' overflow');
+          if(section==='budget'){
+            assert.equal(await page.locator('[data-pd-chart-bar=home]').evaluate(e=>e.style.width),'75%');
+            assert.equal(await page.locator('[data-pd-chart-bar=public]').evaluate(e=>e.style.width),'25%');
+            assert.equal(await page.locator('[data-pd-chart-bar=home]').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+          }
           if(section==='charge')assert.equal(await page.locator('[data-pd-result=range]').textContent(),'500');
           if(section==='puma'){
             assert.equal(await page.locator('[data-pd-operating="annual:delta"]').textContent(),'840');
+            assert.equal(await page.locator('[data-pd-chart-value=tesla]').textContent(),'1835 €');
+            assert.equal(await page.locator('[data-pd-chart-value=puma]').textContent(),'2675 €');
+            assert.equal(await page.locator('[data-pd-chart-bar=puma]').evaluate(e=>e.style.width),'100%');
             assert(await page.locator('#pd-operating-table').evaluate(table=>table.scrollWidth<=table.clientWidth));
             if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark')){
-              await page.locator('#pd-operating-table').evaluate(e=>e.scrollIntoView({block:'center'}));
-              emitCapture(name+'-puma',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+              await page.locator('[data-pd-chart-value=tesla]').evaluate(e=>e.closest('figure').scrollIntoView({block:'center'}));
+              emitCapture(name+'-puma',await page.screenshot({type:'jpeg',quality:65,animations:'disabled',scale:'css'}));
             }
           }
           if(section==='files'){
@@ -77,7 +89,7 @@ function emitCapture(name,buffer){
             assert(await page.locator('#pd-import-apply').evaluate(e=>e.getBoundingClientRect().height>=44));
             if(name==='mobile'&&scheme==='light'){
               await page.locator('#pd-import-preview').evaluate(e=>e.scrollIntoView({block:'start'}));
-              emitCapture('mobile-import',await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'}));
+              emitCapture('mobile-import',await page.screenshot({type:'jpeg',quality:65,animations:'disabled',scale:'css'}));
             }
             await page.locator('#pd-import-cancel').click();
             assert(!(await page.locator('#pd-import-preview').isVisible()));
@@ -107,7 +119,7 @@ function emitCapture(name,buffer){
       assert.deepEqual(errors,[]);assert(!network.some(u=>/oauth|vehicles|vehicle_data|command|\/vehiculo/i.test(u)));
       if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark')||(name==='tesla'&&scheme==='light')){
         // Small bounded JPEGs logged to the already-existing job log, no artifact storage.
-        const buffer=await page.screenshot({type:'jpeg',quality:32,animations:'disabled',scale:'css'});
+        const buffer=await page.screenshot({type:'jpeg',quality:65,animations:'disabled',scale:'css'});
         assert(buffer.length<180000,'capture unexpectedly large');
         emitCapture(name+'-'+scheme,buffer);
       }

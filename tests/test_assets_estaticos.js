@@ -13,7 +13,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(p, (err, data) => {
     if (err) { res.writeHead(404); res.end('not found'); return; }
     const ext = path.extname(p);
-    const types = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.css': 'text/css' };
+    const types = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.webp': 'image/webp', '.css': 'text/css' };
     res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' });
     res.end(data);
   });
@@ -24,6 +24,8 @@ const RUTAS = [
   '/index.html',
   '/manifest.webmanifest',
   '/sw.js',
+  '/visual-v2.css',
+  '/assets/model-y-studio.webp',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',

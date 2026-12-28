@@ -552,6 +552,7 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
 .pd-panel [hidden]{display:none!important}
 .pd-panel summary:focus-visible,.pd-panel input:focus-visible,.pd-panel button:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
 </style>
+<link rel="stylesheet" href="visual-v2.css">
 <script>
   var temaGuardado = localStorage.getItem('mitesla-tema');
   if(temaGuardado && temaGuardado!=='auto') document.documentElement.setAttribute('data-tema', temaGuardado);
@@ -569,6 +570,7 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     </svg>
     <h1>Mi Tesla</h1>
   </div>
+  <h1 id="mt-page-title" class="mt-page-title">Inicio</h1>
   <div style="display:flex;align-items:center;gap:2px">
     <div class="pill" id="pill-estado"><span class="dot" id="pill-dot"></span><span id="pill-texto">Sin vehículo</span></div>
     <button type="button" id="btn-busqueda-global" aria-label="Buscar en toda la app">
@@ -587,10 +589,17 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
 <div id="network-status" role="status" hidden><span id="banda-offline" style="display:none">Sin conexión. Puedes consultar los datos guardados y editar la planificación local. Las operaciones en línea necesitan conexión.</span></div>
 <div class="wrap" id="vista-dashboard">
   <section id="no-car-welcome" class="polish-note" aria-labelledby="no-car-title">
-    <h2 id="no-car-title">Todo preparado para tu Tesla</h2>
-    <p>Sin vehículo vinculado. Puedes organizar tus preferencias y consultar tu historial guardado. La batería, la autonomía y la ubicación aparecerán cuando conectes tu vehículo.</p>
-    <div class="pd-actions"><button type="button" class="btn-primario" id="pd-open-planner" aria-controls="pre-delivery">Planificar la entrega</button><button type="button" class="btn-secundario" data-goto="ajustes">Ajustes de Mi Tesla</button></div>
-    <p>La conexión con Tesla se habilitará cuando tengas el coche. Tu sesión de Mi Tesla es independiente.</p>
+    <div class="mt-intro">
+      <p class="mt-profile">Tu próximo coche · Dual Motor AWD</p>
+      <h2 id="no-car-title">Model Y Premium</h2>
+      <p>Gris oscuro · Crossflow 19″ · interior gris zen. Sin vehículo vinculado: organiza la entrega y prepara tus costes, viajes y recargas.</p>
+      <div class="pd-actions"><button type="button" class="btn-primario" id="pd-open-planner" aria-controls="pre-delivery">Planificar la entrega</button><button type="button" class="btn-secundario" data-goto="ajustes">Ajustes de Mi Tesla</button></div>
+      <p>Tu sesión de Mi Tesla es independiente de la conexión del vehículo.</p>
+    </div>
+    <figure class="mt-image">
+      <img src="assets/model-y-studio.webp" alt="Ilustración conceptual de un Model Y gris oscuro en un estudio" width="1320" height="743" decoding="async" fetchpriority="high">
+      <figcaption>Ilustración conceptual</figcaption>
+    </figure>
   </section>
 
   <details id="pre-delivery" class="polish-note pd-panel">
@@ -681,6 +690,10 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     <p id="pd-routine-note" role="status"></p>
     <button type="button" class="btn-secundario" id="pd-use-annual" disabled>Usar el total estimado en el presupuesto</button>
     <h3>Presupuesto anual</h3><div class="form-grid pd-grid"><label>Kilómetros al año<input type="number" inputmode="decimal" min="0" max="100000" step="1" data-pd-input="annualKm" placeholder="Sin dato"></label><label>Porcentaje de energía en carga pública (%)<input type="number" inputmode="decimal" min="0" max="100" step="1" data-pd-input="publicShare" placeholder="Sin dato"></label><label>Consumo gasolina (l/100 km)<input type="number" inputmode="decimal" min="0" max="30" step=".1" data-pd-input="petrolConsumption" placeholder="Sin dato"></label><label>Gasolina (€/l)<input type="number" inputmode="decimal" min="0" max="5" step=".001" data-pd-input="petrolPrice" placeholder="Sin dato"></label></div><dl class="pd-results"><div><dt>Electricidad anual en casa (€)</dt><dd data-pd-result="annualEV">—</dd></div><div><dt>Gasolina anual (€)</dt><dd data-pd-result="annualPetrol">—</dd></div><div><dt>Diferencia gasolina − carga en casa (€)</dt><dd data-pd-result="annualDifference">—</dd></div><div><dt>Red al año (kWh)</dt><dd data-pd-result="annualGridKwh">—</dd></div><div><dt>Casa al año (kWh de red)</dt><dd data-pd-result="annualHomeKwh">—</dd></div><div><dt>Pública al año (kWh de red)</dt><dd data-pd-result="annualPublicKwh">—</dd></div><div><dt>Coste anual en casa según reparto (€)</dt><dd data-pd-result="annualHomeCost">—</dd></div><div><dt>Coste anual público según reparto (€)</dt><dd data-pd-result="annualPublicCost">—</dd></div><div><dt>Electricidad anual con reparto de carga (€)</dt><dd data-pd-result="annualMixed">—</dd></div><div><dt>Diferencia gasolina − carga mixta (€)</dt><dd data-pd-result="annualMixedDifference">—</dd></div></dl>
+    <figure class="mt-chart" id="pd-energy-chart"><figcaption>Reparto anual de energía de red</figcaption>
+      <div class="mt-chart-row"><span>Carga en casa</span><strong data-pd-chart-value="home">Sin datos</strong><div class="mt-chart-track" aria-hidden="true"><i class="mt-green" data-pd-chart-bar="home"></i></div></div>
+      <div class="mt-chart-row"><span>Carga pública</span><strong data-pd-chart-value="public">Sin datos</strong><div class="mt-chart-track" aria-hidden="true"><i class="mt-secondary" data-pd-chart-bar="public"></i></div></div>
+    </figure>
     <p>Solo energía; usa las tarifas introducidas y una eficiencia común. Excluye cuotas, seguro, mantenimiento, impuestos, depreciación y financiación.</p>
     <h3>Comparar cuota de recarga pública</h3>
     <p>Introduce las condiciones que te ofrezcan. No contrata servicios ni obtiene tarifas actuales.</p>
@@ -738,6 +751,10 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
         <label>Duración supuesta del juego (km)<input type="number" inputmode="decimal" min="1" max="200000" step="1" data-pd-input="pumaTireLifeKm" placeholder="Sin dato"></label>
       </div>
       <p id="pd-operating-note" role="status"></p>
+    <figure class="mt-chart" id="pd-cost-chart"><figcaption>Coste anual de uso estimado</figcaption>
+      <div class="mt-chart-row"><span>Model Y</span><strong data-pd-chart-value="tesla">Sin datos</strong><div class="mt-chart-track" aria-hidden="true"><i data-pd-chart-bar="tesla"></i></div></div>
+      <div class="mt-chart-row"><span>Ford Puma</span><strong data-pd-chart-value="puma">Sin datos</strong><div class="mt-chart-track" aria-hidden="true"><i class="mt-secondary" data-pd-chart-bar="puma"></i></div></div>
+    </figure>
       <table class="pd-comparison" id="pd-operating-table"><caption>Coste estimado de uso (euros al año, salvo indicación)</caption>
         <thead><tr><th scope="col">Concepto</th><th scope="col">Tesla</th><th scope="col">Puma</th><th scope="col">Puma − Tesla</th></tr></thead><tbody>
         <tr><th scope="row">Energía / gasolina</th><td data-pd-operating="energy:tesla">—</td><td data-pd-operating="energy:puma">—</td><td data-pd-operating="energy:delta">—</td></tr>
@@ -871,9 +888,9 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
   </div>
 
   <div class="filtros" style="margin-bottom:16px">
-    <button id="btn-rapido-viaje">🚗 + Viaje</button>
-    <button id="btn-rapido-carga">⚡ + Carga</button>
-    <button id="btn-compartir-resumen">📤 Compartir resumen</button>
+    <button id="btn-rapido-viaje"><span class="ic-lbl" aria-hidden="true" data-icon="ruta"></span> Añadir viaje</button>
+    <button id="btn-rapido-carga"><span class="ic-lbl" aria-hidden="true" data-icon="rayo"></span> Añadir carga</button>
+    <button id="btn-compartir-resumen"><span class="ic-lbl" aria-hidden="true" data-icon="descarga"></span> Compartir resumen</button>
   </div>
 
   <div class="sec">

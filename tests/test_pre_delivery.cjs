@@ -11,6 +11,13 @@ let count=0;
 function test(name,fn){fn();count++;console.log('PASS '+name);}
 function calc(inputs){return p.calculate({version:1,inputs});}
 test('missing data remains unknown',()=>assert.deepEqual(calc({}),{}));
+test('visual comparisons preserve zero and unknown, scale without fictitious values',()=>{
+  assert.deepEqual(p.chartPair(1875,625,true),{complete:true,values:[1875,625],widths:[75,25]});
+  assert.deepEqual(p.chartPair(0,0),{complete:true,values:[0,0],widths:[0,0]});
+  assert.deepEqual(p.chartPair(0,100),{complete:true,values:[0,100],widths:[0,100]});
+  assert.deepEqual(p.chartPair(100,undefined),{complete:false,values:[100,undefined],widths:[0,0]});
+  for(const x of [null,false,-1,NaN,Infinity,'10'])assert.deepEqual(p.chartPair(x,20),{complete:false,values:[undefined,20],widths:[0,0]});
+});
 const routineFixture={routineWeeklyKm:200,routineWeeks:48,longTripKm:900,longTripsYear:12,consumption:15,efficiency:90,power:10,homeRate:.2};
 const routinePlan=inputs=>({version:1,inputs,checks:{}});
 test('routine annual mileage separates ordinary driving from additional round trips',()=>{
@@ -154,7 +161,7 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.26-pre-delivery-v2.12'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.28-pre-delivery-v2.13-visual'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
