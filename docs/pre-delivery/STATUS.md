@@ -1,5 +1,7 @@
 # Checkpoint pre-delivery — 24/12/2026
 
+> **Estado vigente desde 29/12/2026: congelación 2.14 Studio.** [Consultar punto único de reanudación y gates actuales](FROZEN.md). Este documento conserva el historial previo.
+
 **NO-GO para producción.** Implementación inicial de la matriz reconstruida, no certificación integral.
 - Base: 9c5762a0479bbd45a2774b22650fa3af9058edc8.
 - Planning: nuevo módulo sin dependencias, sin red, sin credenciales y con almacenamiento propio `mitesla-pre-delivery-v1`; exportación planificada, validación de rango, cero legítimo, ausencia desconocida, persistencia por campo y aviso si falla el almacenamiento. No se toca DATOS ni la fuente canónica.

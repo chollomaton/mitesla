@@ -1,4 +1,6 @@
 # Mi Tesla 2.0 — cierre de desarrollo sin vehículo
+
+> **Estado vigente desde 29/12/2026: congelación 2.14 Studio.** [Consultar punto único de reanudación y gates actuales](FROZEN.md). Este documento conserva el historial previo.
 26/12/2026 · candidato 2.12 · runtime 205928fd37a74ecf600b4263b32ced9f32341ef0
 
 **Estado técnico:** LOCAL_AND_ISOLATED_BROWSER_CERTIFIED. Preparación estimada antes de la entrega: 97%, orientativa; no es una medición de cobertura ni una certificación física. NO-GO para producción hasta superar los gates pendientes. Repositorio y rama de trabajo: chollomaton/mitesla, pre-delivery-v2. La matriz reconstruye conservadoramente las quince áreas del encargo, porque no se recuperó su lista literal.

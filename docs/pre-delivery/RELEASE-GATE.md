@@ -1,4 +1,6 @@
 # Mi Tesla 2.0 Pre-Delivery — informe de cierre técnico
+
+> **Estado vigente desde 29/12/2026: congelación 2.14 Studio.** [Consultar punto único de reanudación y gates actuales](FROZEN.md). Este documento conserva el historial previo.
 Fecha: 25/12/2026. Rama independiente: pre-delivery-v2.
 Base de producción registrada en Git: 9c5762a0479bbd45a2774b22650fa3af9058edc8.
 Candidato evaluado: 2.7 — 392d3e2a7fd810b0ad157f8bf627b84f95672287.
