@@ -1,0 +1,165 @@
+{
+  "version": "2.14 Studio",
+  "runtimeCommit": "721581b32cae03f405116af9e4f134a3435b01a8",
+  "runtimeTree": "ba4b15f94e8e7e4d70a24df7f7016c659f13d8a0",
+  "workflowRun": 52590967086,
+  "status": "VISUAL_AND_ISOLATED_BROWSER_CERTIFIED",
+  "localPlannerChecks": 107,
+  "browser": [
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "startupMs": 445,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 628,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 3.7999999999956344,
+        "p95Ms": 5.80000000000291,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    },
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "startupMs": 458,
+      "status": "PASS",
+      "offline": true,
+      "offlineReloadMs": 634,
+      "multiTab": true,
+      "neighborCachesPreserved": true,
+      "benchmark": {
+        "samples": 30,
+        "p50Ms": 3.599999999998545,
+        "p95Ms": 6.200000000004366,
+        "scope": "synthetic DOM change + render + forced layout, warmed; not INP"
+      },
+      "zeroTeslaCalls": true
+    }
+  ],
+  "visual": [
+    "VISUAL_CONTRAST small light 5.07",
+    "DEVICE_CHECK_PASS small light",
+    "VISUAL_PASS small light 320x640",
+    "VISUAL_CONTRAST small dark 5.58",
+    "DEVICE_CHECK_PASS small dark",
+    "VISUAL_PASS small dark 320x640",
+    "VISUAL_CONTRAST mobile light 5.07",
+    "DEVICE_CHECK_PASS mobile light",
+    "VISUAL_PASS mobile light 390x844",
+    "VISUAL_CONTRAST mobile dark 5.58",
+    "DEVICE_CHECK_PASS mobile dark",
+    "VISUAL_PASS mobile dark 390x844",
+    "VISUAL_CONTRAST tablet light 5.07",
+    "DEVICE_CHECK_PASS tablet light",
+    "VISUAL_PASS tablet light 768x1024",
+    "VISUAL_CONTRAST tablet dark 5.58",
+    "DEVICE_CHECK_PASS tablet dark",
+    "VISUAL_PASS tablet dark 768x1024",
+    "VISUAL_CONTRAST desktop light 5.07",
+    "DEVICE_CHECK_PASS desktop light",
+    "VISUAL_PASS desktop light 1440x900",
+    "VISUAL_CONTRAST desktop dark 5.58",
+    "DEVICE_CHECK_PASS desktop dark",
+    "VISUAL_PASS desktop dark 1440x900",
+    "DEVICE_CHECK_PASS tesla light",
+    "VISUAL_PASS tesla light 1920x1080",
+    "DEVICE_CHECK_PASS tesla dark",
+    "VISUAL_PASS tesla dark 1920x1080"
+  ],
+  "regressionScripts": 53,
+  "backupChecks": 19,
+  "backupContractChecks": 12,
+  "captures": [
+    {
+      "name": "mobile-start",
+      "bytes": 37645,
+      "sha256": "5cbf75e283d81eb1f9bb36b2b65a628e8eec00c895220a3d9dcdddd5b7a3959f",
+      "chunks": 17
+    },
+    {
+      "name": "mobile-overview",
+      "bytes": 37548,
+      "sha256": "a295c56be61e2dc1da9b2940bc9a10b59df9d551832d91c16a02cfdb7eaa79bf",
+      "chunks": 17
+    },
+    {
+      "name": "mobile-puma",
+      "bytes": 32420,
+      "sha256": "1b40096eb35b99d082216c09d31d2fa65912fbc1ac9b895fdd2de0b3ddf1fa54",
+      "chunks": 15
+    },
+    {
+      "name": "mobile-import",
+      "bytes": 38479,
+      "sha256": "92b1674e507ebc73e6cc6b8c6a5d24497d3933b676ca800a152e7d68a4ff8797",
+      "chunks": 18
+    },
+    {
+      "name": "mobile-light",
+      "bytes": 24936,
+      "sha256": "7c2706aa8843283335cdc195500651c3091890b3eb14eeefde2bb03806f73782",
+      "chunks": 12
+    },
+    {
+      "name": "mobile-journeys",
+      "bytes": 36025,
+      "sha256": "69be562d0d2640fc46fbf36efe9422ca95d2bf96ec1132300bfa323976f7c981",
+      "chunks": 17
+    },
+    {
+      "name": "desktop-start",
+      "bytes": 79070,
+      "sha256": "3da4989c588976fbfb54e6a555285c993492d975de8ad47f9afbeafe6bc9f04e",
+      "chunks": 36
+    },
+    {
+      "name": "desktop-overview",
+      "bytes": 62793,
+      "sha256": "5596a08e69f0bd0c05392c1cb5425b2e8160ee7ac15faccf8205eb1e1206daec",
+      "chunks": 28
+    },
+    {
+      "name": "desktop-puma",
+      "bytes": 71616,
+      "sha256": "227dacaac38f945c369e715c9dfd092e53d935725abf05673312e361057693c4",
+      "chunks": 32
+    },
+    {
+      "name": "desktop-dark",
+      "bytes": 83885,
+      "sha256": "900cc409c1eb61c8dbafb821979c5ec97ec6794688b8e2be711ed473b7a5b2a1",
+      "chunks": 38
+    },
+    {
+      "name": "desktop-charging",
+      "bytes": 70787,
+      "sha256": "a9152835bf60e0f308510bec9ddff6d7b5add5c83dcc6ede9f875b125bae589e",
+      "chunks": 32
+    },
+    {
+      "name": "tesla-light",
+      "bytes": 75899,
+      "sha256": "674173cb5a6f0633906c21e21cb56686c8be43467584fb0a4e6fc9e8a03d53ae",
+      "chunks": 34
+    }
+  ],
+  "firstRun": {
+    "id": 52590412807,
+    "result": "visual failed: context overflow viajes 320px; fixed and rerun"
+  },
+  "production": "untouched",
+  "physicalPending": [
+    "iPhone Safari",
+    "Tesla browser parked",
+    "real OAuth and readings with authorization"
+  ]
+}
