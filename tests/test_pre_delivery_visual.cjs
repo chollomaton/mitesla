@@ -157,7 +157,9 @@ function emitCapture(name,buffer){
           const img=page.locator('#vista-'+view+' .mt-context-media img');
           assert(await img.isVisible());
           assert.equal(await img.evaluate(async e=>{await e.decode();return e.naturalWidth}),960);
-          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'context overflow '+view);
+          const overflow=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,elements:[...document.querySelectorAll('.wrap')].filter(e=>e.getClientRects().length).flatMap(root=>[...root.querySelectorAll('*')].filter(e=>e.getClientRects().length&&e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>({id:e.id,tag:e.tagName,cls:typeof e.className==='string'?e.className:'svg',right:Math.round(e.getBoundingClientRect().right)})))}));
+          assert(overflow.scrollWidth<=overflow.width,'context overflow '+view+' '+JSON.stringify(overflow));
+          if(view==='viajes')assert(await page.locator('#informe-acciones button').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44&&b.getBoundingClientRect().right<=innerWidth)));
           if((name==='desktop'&&scheme==='dark'&&view==='cargas')||(name==='mobile'&&scheme==='light'&&view==='viajes')){
             emitCapture(name+'-'+asset,await page.screenshot({type:'jpeg',quality:65,animations:'disabled',scale:'css'}));
           }

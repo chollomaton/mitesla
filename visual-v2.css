@@ -241,3 +241,9 @@ body[data-presentation="coche"][data-no-vehicle="true"] .mt-context{display:bloc
 body[data-presentation="coche"] .mt-context-media{display:none}
 body[data-presentation="coche"] .mt-chart-track i{transition:none}
 @media(prefers-reduced-motion:reduce){#pd-glance .pd-overview button,.mt-context-media img,.mt-intro{transition:none!important;animation:none!important}}
+
+/* PDF/CSV actions must fit narrow phones, not extend the document horizontally. */
+@media(max-width:480px){
+ #informe-acciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+ #informe-acciones button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+}
