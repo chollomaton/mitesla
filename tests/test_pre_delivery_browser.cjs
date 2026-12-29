@@ -6,7 +6,7 @@ const http=require('node:http');
 const path=require('node:path');
 const {performance}=require('node:perf_hooks');
 const {lanzarChromium,PROJECT_ROOT}=require('./helpers/browser');
-const allowed=new Set(['index.html','app.js','pre-delivery.js','visual-v2.css','assets/model-y-studio.webp','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
+const allowed=new Set(['index.html','app.js','pre-delivery.js','visual-v2.css','assets/model-y-studio.webp','assets/charging-studio.webp','assets/journeys-studio.webp','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 (async()=>{
   const browser=await lanzarChromium();
@@ -165,7 +165,7 @@ const types={'.html':'text/html','.js':'application/javascript','.css':'text/css
       const cacheNames=await page.evaluate(()=>caches.keys());assert(cacheNames.includes('discoteca-fixture'));assert(cacheNames.includes('miagenda-fixture'));assert(!cacheNames.includes('mitesla-estatica-fixture-old'));
       const benchmark=await page.evaluate(()=>{const el=document.querySelector('[data-pd-input=capacity]');const times=[];for(let i=0;i<35;i++){const start=performance.now();el.value=String(75+i%2);el.dispatchEvent(new Event('change',{bubbles:true}));void document.documentElement.scrollWidth;if(i>=5)times.push(performance.now()-start);}times.sort((a,b)=>a-b);return {samples:times.length,p50Ms:times[14],p95Ms:times[28],scope:'synthetic DOM change + render + forced layout, warmed; not INP'};});
       assert.equal(await capacity.inputValue(),'75');
-      await ctx.setOffline(true);const offlineStart=performance.now();await page.reload();await page.locator('#pre-delivery > summary').click();await page.locator('#pd-section-charge > summary').click();await page.locator('#pd-section-compare > summary').click();assert.equal(await page.locator('[data-pd-compare="range:reference"]').textContent(),'500');
+      await ctx.setOffline(true);for(const asset of ['charging','journeys'])assert(await page.evaluate(async a=>(await fetch('assets/'+a+'-studio.webp')).ok,asset),'offline local asset '+asset);const offlineStart=performance.now();await page.reload();await page.locator('#pre-delivery > summary').click();await page.locator('#pd-section-charge > summary').click();await page.locator('#pd-section-compare > summary').click();assert.equal(await page.locator('[data-pd-compare="range:reference"]').textContent(),'500');
       assert.equal(await page.locator('[data-pd-input="capacity"]').inputValue(),'75');
       assert.equal(await page.locator('[data-pd-result="range"]').textContent(),'500');
       await page.locator('#pd-section-puma > summary').click();assert.equal(await page.locator('[data-pd-operating="annual:puma"]').textContent(),format(2675));

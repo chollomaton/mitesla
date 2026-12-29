@@ -161,7 +161,7 @@ test('DOM bindings cover complete field and checklist list',()=>{const html=src(
 test('module never calls the network, canonical API or credential storage',()=>{const s=src('pre-delivery.js');assert(!/\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|sessionStorage|DATOS)\b/.test(s.replace(/^\/\*.*?\*\//s,'')));});
 const handlers={};const deleted=[];
 const scope='https://chollomaton.github.io/mitesla/sw.js';
-const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.28-pre-delivery-v2.13-visual'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
+const context={URL,Response,Promise,self:{location:{href:scope,origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,clients:{claim:async()=>{}},registration:{}},caches:{keys:async()=>['discoteca-v1','miagenda-v2','mitesla-estatica-old','mitesla-estatica-2026.12.29-pre-delivery-v2.14-studio'],delete:async k=>deleted.push(k),open:async()=>({addAll:async()=>{}})}};
 vm.createContext(context);vm.runInContext(src('sw.js'),context);
 test('PWA shell includes all critical scripts and no private data',()=>{assert(context.APP_SHELL.includes('./app.js'));assert(context.APP_SHELL.includes('./pre-delivery.js'));for(const asset of context.APP_SHELL){assert(!/datos|canonical|auth/.test(asset));assert(fs.existsSync(path.resolve(root,asset)));}});
 test('cache scope excludes neighboring app assets and API',()=>{for(const x of ['/discoteca/app.js','/mitesla/datos.json','/canonical/system/authority','/mitesla/auth/session'])assert(context.esApi(new URL(x,scope)),x);assert(!context.esApi(new URL('/mitesla/pre-delivery.js',scope)));});
@@ -192,11 +192,18 @@ function mockMount(initial){
   function element(id){if(!elements.has(id)){const e={hidden:false,textContent:'',value:'',files:[], listeners:{},focus(){this.focused=true},scrollIntoView(){this.scrolled=true},addEventListener(k,f){this.listeners[k]=f;}};elements.set(id,e)}return elements.get(id);}
   const input=element('capacity');input.dataset={pdInput:'capacity'};
   const panel=element('pre-delivery');panel.querySelectorAll=selector=>selector==='[data-pd-input]'?[input]:[];
+  const jump=element('jump-budget');jump.dataset={pdJump:'budget'};
+  element('pd-glance').querySelectorAll=()=>[jump];
+  element('pd-section-budget').querySelector=()=>element('budget-summary');
   const doc={getElementById:element,body:{dataset:{presentation:"auto"},appendChild(){}},createElement:()=>({click(){},remove(){}})};
   const win={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>{if(failWrite)throw Error('quota');writes++;store.set(k,v)}},addEventListener:(k,f)=>events[k]=f,URL:{createObjectURL:blob=>{downloads.push(blob);return 'blob:fixture'},revokeObjectURL(){}},setTimeout:()=>{}};
   p.mount(doc,win);
   return {element,store,events,downloads,writes:()=>writes,fail:()=>{failWrite=true},select:async text=>{const el=element('pd-import-file');el.files=[{size:text.length,text:async()=>text}];await el.listeners.change()},act:id=>element(id).listeners.click()};
 }
+test('overview opens target section directly without storage writes',()=>{
+  const m=mockMount(JSON.stringify({version:1,inputs:{},checks:{}}));m.act('jump-budget');
+  assert.equal(m.element('pre-delivery').open,true);assert.equal(m.element('pd-section-budget').open,true);assert(m.element('budget-summary').focused);assert.equal(m.writes(),0);
+});
 const initial=JSON.stringify({version:1,inputs:{capacity:75},checks:{docs:true}});
 const imported=JSON.stringify({kind:'MI_TESLA_PLANNING_ONLY',version:1,inputs:{capacity:80,publicShare:0},checks:{}});
 test('device report reads only planning key, never exports stored contents',()=>{

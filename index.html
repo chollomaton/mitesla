@@ -590,11 +590,10 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
 <div class="wrap" id="vista-dashboard">
   <section id="no-car-welcome" class="polish-note" aria-labelledby="no-car-title">
     <div class="mt-intro">
-      <p class="mt-profile">Tu próximo coche · Dual Motor AWD</p>
+      <p class="mt-profile">Gran autonomía · Dual Motor AWD</p>
       <h2 id="no-car-title">Model Y Premium</h2>
-      <p>Gris oscuro · Crossflow 19″ · interior gris zen. Sin vehículo vinculado: organiza la entrega y prepara tus costes, viajes y recargas.</p>
+      <p>Gris oscuro · Crossflow 19″ · interior gris zen.</p>
       <div class="pd-actions"><button type="button" class="btn-primario" id="pd-open-planner" aria-controls="pre-delivery">Planificar la entrega</button><button type="button" class="btn-secundario" data-goto="ajustes">Ajustes de Mi Tesla</button></div>
-      <p>Tu sesión de Mi Tesla es independiente de la conexión del vehículo.</p>
     </div>
     <figure class="mt-image">
       <img src="assets/model-y-studio.webp" alt="Ilustración conceptual de un Model Y gris oscuro en un estudio" width="1320" height="743" decoding="async" fetchpriority="high">
@@ -602,17 +601,21 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
     </figure>
   </section>
 
+  <section id="pd-glance" aria-labelledby="pd-glance-title">
+    <div class="mt-section-heading"><h2 id="pd-glance-title">Tu planificación</h2><p>Estimaciones locales · no son lecturas del coche</p></div>
+    <div class="pd-overview" role="group" aria-label="Resumen y acceso a los apartados de planificación">
+      <button type="button" data-pd-jump="delivery"><span class="mt-glance-icon" data-icon="ajustes" aria-hidden="true"></span><span class="pd-overview-label">Preparativos</span><strong id="pd-overview-delivery">0 / 11</strong></button>
+      <button type="button" data-pd-jump="charge"><span class="mt-glance-icon" data-icon="bateria" aria-hidden="true"></span><span class="pd-overview-label">Autonomía teórica</span><strong id="pd-overview-range">Sin datos</strong></button>
+      <button type="button" data-pd-jump="travel"><span class="mt-glance-icon" data-icon="ruta" aria-hidden="true"></span><span class="pd-overview-label">Paradas mínimas</span><strong id="pd-overview-stops">Sin datos</strong></button>
+      <button type="button" data-pd-jump="budget"><span class="mt-glance-icon" data-icon="euro" aria-hidden="true"></span><span class="pd-overview-label">Uso anual estimado</span><strong id="pd-overview-budget">Sin datos</strong></button>
+    </div>
+  </section>
+
   <details id="pre-delivery" class="polish-note pd-panel">
     <summary id="pd-summary">Planificar la entrega y el uso de mi Tesla</summary>
     <p>Model Y Premium · Dual Motor AWD · gris oscuro · Crossflow 19″ · interior gris zen</p>
     <p>Solo planificación local. Los valores son hipótesis, no lecturas ni recomendaciones del vehículo. No se mezclan con viajes, cargas o estadísticas reales.</p>
     <p id="pd-status" role="status">Los cambios se guardan en este navegador, no en la nube.</p>
-    <div class="pd-overview" role="group" aria-label="Resumen y acceso a los apartados de planificación">
-      <button type="button" data-pd-jump="delivery"><span class="pd-overview-label">Preparativos</span><strong id="pd-overview-delivery">0 / 11</strong></button>
-      <button type="button" data-pd-jump="charge"><span class="pd-overview-label">Autonomía teórica</span><strong id="pd-overview-range">Sin datos</strong></button>
-      <button type="button" data-pd-jump="travel"><span class="pd-overview-label">Paradas mínimas teóricas</span><strong id="pd-overview-stops">Sin datos</strong></button>
-      <button type="button" data-pd-jump="budget"><span class="pd-overview-label">Uso anual estimado</span><strong id="pd-overview-budget">Sin datos</strong></button>
-    </div>
     <details class="pd-section" id="pd-section-delivery" open><summary>Entrega</summary>
     <h3>Preparativos de entrega</h3>
     <p id="pd-progress" role="status">0 de 11 preparativos</p>
@@ -906,7 +909,7 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
 </div>
 
 <div class="wrap" id="vista-cargas" style="display:none">
-<section class="polish-note no-car-context"><h2>Tu historial de cargas</h2><p>Todavía no hay un vehículo vinculado. Puedes consultar tus registros guardados. Las cargas automáticas llegarán con la conexión del vehículo.</p></section>
+<section class="polish-note no-car-context mt-context"><div class="mt-context-copy"><h2>Tu historial de cargas</h2><p>Tus registros guardados están disponibles. Las cargas automáticas necesitan un vehículo vinculado.</p></div><figure class="mt-context-media"><img src="assets/charging-studio.webp" alt="Ilustración conceptual de un vehículo gris conectado a un cargador doméstico" width="960" height="540" loading="lazy" decoding="async"><figcaption>Ilustración conceptual</figcaption></figure></section>
 
   <div class="grid2" id="resumen-cargas"></div>
 
@@ -1003,7 +1006,7 @@ body[data-presentation="coche"] #pd-open-planner,#pd-open-planner[hidden]{displa
 </div>
 
 <div class="wrap" id="vista-viajes" style="display:none">
-<section class="polish-note no-car-context"><h2>Tus viajes, en un solo lugar</h2><p>Todavía no hay un vehículo vinculado. Tus registros guardados siguen disponibles; los viajes automáticos aparecerán cuando conectes el vehículo.</p></section>
+<section class="polish-note no-car-context mt-context"><div class="mt-context-copy"><h2>Tus viajes, en un solo lugar</h2><p>Consulta tus registros guardados. Los viajes automáticos llegarán tras vincular el vehículo.</p></div><figure class="mt-context-media"><img src="assets/journeys-studio.webp" alt="Ilustración conceptual de un vehículo gris junto a la costa cantábrica" width="960" height="540" loading="lazy" decoding="async"><figcaption>Ilustración conceptual</figcaption></figure></section>
 
   <div class="grid2" id="resumen-viajes"></div>
 

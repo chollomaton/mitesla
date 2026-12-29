@@ -1,7 +1,7 @@
 name: Pre-delivery isolated browser gate
 on:
   push:
-    branches: [pre-delivery-v2, pre-delivery-visual]
+    branches: [pre-delivery-v2, pre-delivery-visual, pre-delivery-studio]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   isolated-validation:
     # Standard public-repository runner only; no paid larger runner and no main deployment.
-    if: github.repository == 'chollomaton/mitesla' && (github.ref == 'refs/heads/pre-delivery-v2' || github.ref == 'refs/heads/pre-delivery-visual') && github.event.repository.visibility == 'public'
+    if: github.repository == 'chollomaton/mitesla' && (github.ref == 'refs/heads/pre-delivery-v2' || github.ref == 'refs/heads/pre-delivery-visual' || github.ref == 'refs/heads/pre-delivery-studio') && github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

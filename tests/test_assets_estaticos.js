@@ -26,6 +26,8 @@ const RUTAS = [
   '/sw.js',
   '/visual-v2.css',
   '/assets/model-y-studio.webp',
+  '/assets/charging-studio.webp',
+  '/assets/journeys-studio.webp',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',

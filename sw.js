@@ -4,7 +4,7 @@
  * en cada despliegue con cambios de assets. Vincula el nombre de la caché a la
  * versión real de la app en vez de dejar un 'mitesla-v1' eterno (punto 21).
  */
-var CACHE_VERSION = '2026.12.28-pre-delivery-v2.13-visual';
+var CACHE_VERSION = '2026.12.29-pre-delivery-v2.14-studio';
 var CACHE_ESTATICA = 'mitesla-estatica-' + CACHE_VERSION;
 
 /* App shell mínimo: solo lo verdaderamente estático. datos.json (si existiera) y
@@ -16,6 +16,8 @@ var APP_SHELL = [
   './pre-delivery.js',
   './visual-v2.css',
   './assets/model-y-studio.webp',
+  './assets/charging-studio.webp',
+  './assets/journeys-studio.webp',
   './vendor/leaflet/leaflet.js',
   './vendor/leaflet/leaflet.css',
   './vendor/leaflet/images/layers.png',

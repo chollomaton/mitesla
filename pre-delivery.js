@@ -485,7 +485,7 @@
       summary.focus({preventScroll:true});
       summary.scrollIntoView({block:'start',behavior:'auto'});
     });
-    for (const button of panel.querySelectorAll('[data-pd-jump]')) {
+    for (const button of doc.getElementById('pd-glance').querySelectorAll('[data-pd-jump]')) {
       button.addEventListener('click',() => {
         if (doc.body?.dataset.presentation === 'coche') return;
         const section = doc.getElementById('pd-section-'+button.dataset.pdJump);

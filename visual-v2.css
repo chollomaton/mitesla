@@ -167,3 +167,77 @@ body[data-presentation="coche"] .card .val{font-size:36px}
  @keyframes mt-intro-reveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 }
 .mt-history-chart{overflow:visible}
+
+/* Studio: quieter surfaces and a compact, actionable dashboard.
+   All plan values remain calculated by pre-delivery.js, never by visual assets. */
+:root{--mt-page:#f1f3f6;--mt-nav:#fafbfd;--mt-inset:#f4f6f9;--mt-shadow:0 6px 20px rgba(28,36,49,.052),0 1px 2px rgba(28,36,49,.035)}
+@media(prefers-color-scheme:dark){
+ :root:not([data-tema="claro"]){--mt-page:#10151c;--mt-nav:#151a22;--mt-inset:#141b24;--mt-panel:#1b222c;--mt-border:#323c49;--mt-muted:#b1bdcb;--mt-shadow:0 5px 16px rgba(0,0,0,.18)}
+}
+html[data-tema="oscuro"]{--mt-page:#10151c;--mt-nav:#151a22;--mt-inset:#141b24;--mt-panel:#1b222c;--mt-border:#323c49;--mt-muted:#b1bdcb;--mt-shadow:0 5px 16px rgba(0,0,0,.18)}
+body{background-color:var(--mt-page)}
+.top{background:var(--mt-nav)}
+.card,.lista,.polish-note,.hero{border-radius:16px}
+.card:hover,.card:active{transform:none;box-shadow:var(--mt-shadow)}
+#no-car-welcome{border-radius:22px;margin-bottom:22px}
+#no-car-welcome .mt-intro h2{font-size:clamp(29px,3.8vw,42px);margin-bottom:10px}
+#no-car-welcome .mt-intro p{margin-bottom:0}
+#no-car-welcome .mt-profile{margin-bottom:10px}
+#no-car-welcome .pd-actions{margin-top:20px;gap:8px}
+#no-car-welcome .pd-actions button{min-height:44px}
+.mt-section-heading{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 12px}
+.mt-section-heading h2{font-size:21px;font-weight:720;letter-spacing:-.03em;color:var(--txt);line-height:1.3}
+.mt-section-heading p{font-size:12px;color:var(--mt-muted);line-height:1.4;margin:0}
+#pd-glance{margin:0 0 18px}
+#pd-glance .pd-overview{margin:12px 0 0}
+#pd-glance .pd-overview button{isolation:isolate;position:relative;background:var(--mt-panel);border-color:var(--mt-border);box-shadow:var(--mt-shadow);padding:13px 15px;min-height:110px;gap:6px;border-radius:14px;justify-content:flex-start}
+#pd-glance .pd-overview button::after{content:"";position:absolute;right:13px;top:21px;width:7px;height:7px;border-top:1.7px solid var(--mt-muted);border-right:1.7px solid var(--mt-muted);transform:rotate(45deg);pointer-events:none}
+#pd-glance .pd-overview button:hover{border-color:var(--mt-accent)}
+#pd-glance .pd-overview-label{font-size:12px;line-height:1.25}
+#pd-glance .pd-overview strong{margin-top:auto;font-size:clamp(17px,2.1vw,25px);letter-spacing:-.045em}
+.mt-glance-icon{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--mt-inset);color:var(--mt-blue);flex:none}
+.mt-glance-icon svg{width:20px;height:20px}
+[data-pd-jump="charge"] .mt-glance-icon{color:var(--mt-green)}
+[data-pd-jump="budget"] .mt-glance-icon{color:var(--mt-accent)}
+.pd-panel,.pd-panel .pd-section[open]{background:var(--mt-panel)}
+.pd-panel .pd-section,.pd-results div,.mt-chart{background:var(--mt-inset)}
+.vacio{padding:25px 14px;line-height:1.6;color:var(--mt-muted)}
+.vacio .mt-empty-icon{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 10px;background:var(--mt-inset);color:var(--mt-muted);border:1px solid var(--mt-border);border-radius:15px;opacity:1}
+.vacio .mt-empty-icon svg{width:26px;height:26px}
+body[data-no-vehicle="true"] #vista-dashboard>.hero{padding:16px 20px}
+body[data-no-vehicle="true"] #vista-dashboard>.hero .bateria-num{font-size:30px}
+body[data-no-vehicle="true"] #vista-dashboard>.hero .barra{height:8px}
+body[data-no-vehicle="true"] .mt-context{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);padding:0;gap:0;align-items:stretch;overflow:hidden;margin-bottom:18px}
+.mt-context-copy{padding:clamp(18px,3vw,30px);display:flex;flex-direction:column;justify-content:center;min-width:0}
+.mt-context-copy h2{font-size:clamp(21px,2.6vw,31px);letter-spacing:-.035em;font-weight:720;margin-bottom:8px}
+.mt-context-copy p{color:var(--mt-muted);line-height:1.5;margin:0}
+.mt-context-media{position:relative;margin:0;min-width:0;min-height:156px;background:#1a2028;overflow:hidden}
+.mt-context-media img{display:block;width:100%;height:100%;position:absolute;object-fit:cover;object-position:center}
+.mt-context-media figcaption{position:absolute;bottom:7px;right:9px;color:#f4f7fb;background:rgba(15,21,29,.92);padding:4px 7px;border-radius:5px;font-size:10px;line-height:1.2}
+@media(min-width:900px){
+ body:not([data-presentation="coche"]) .nav-escritorio{background:var(--mt-nav);gap:2px}
+ body:not([data-presentation="coche"]) #no-car-welcome{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);min-height:264px}
+ body:not([data-presentation="coche"]) #no-car-welcome .mt-intro{padding:26px}
+ body:not([data-presentation="coche"]) #no-car-welcome .pd-actions{flex-direction:row;align-items:stretch;flex-wrap:wrap}
+ body:not([data-presentation="coche"]) #no-car-welcome .pd-actions button{flex:1 1 144px;width:auto;max-width:none;padding:10px 12px}
+}
+@media(min-width:1180px){
+ body:not([data-presentation="coche"]) #dash-metricas{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ #no-car-welcome{border-radius:17px;margin-bottom:18px}
+ #no-car-welcome .mt-intro{padding:17px 16px 19px}
+ #no-car-welcome .mt-intro h2{font-size:clamp(25px,7vw,34px);margin-bottom:6px}
+ #no-car-welcome .pd-actions{margin-top:13px}
+ #no-car-welcome .mt-profile{margin-bottom:6px}
+ #pd-glance .pd-overview button{padding:11px 12px;min-height:104px}
+ .mt-section-heading h2{font-size:19px}
+ body[data-no-vehicle="true"] .mt-context{grid-template-columns:1fr}
+ .mt-context-media{grid-row:1;min-height:0;aspect-ratio:16/7}
+ .mt-context-copy{padding:17px}
+}
+body[data-presentation="coche"] #pd-glance{display:none}
+body[data-presentation="coche"][data-no-vehicle="true"] .mt-context{display:block}
+body[data-presentation="coche"] .mt-context-media{display:none}
+body[data-presentation="coche"] .mt-chart-track i{transition:none}
+@media(prefers-reduced-motion:reduce){#pd-glance .pd-overview button,.mt-context-media img,.mt-intro{transition:none!important;animation:none!important}}

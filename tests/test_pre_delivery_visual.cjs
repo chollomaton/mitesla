@@ -6,7 +6,7 @@ const fs=require('node:fs/promises');
 const http=require('node:http');
 const path=require('node:path');
 const {lanzarChromium,PROJECT_ROOT}=require('./helpers/browser');
-const allowed=new Set(['index.html','app.js','pre-delivery.js','visual-v2.css','assets/model-y-studio.webp','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
+const allowed=new Set(['index.html','app.js','pre-delivery.js','visual-v2.css','assets/model-y-studio.webp','assets/charging-studio.webp','assets/journeys-studio.webp','sw.js','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-512.png','vendor/leaflet/leaflet.css','vendor/leaflet/leaflet.js','vendor/leaflet/images/layers.png','vendor/leaflet/images/layers-2x.png','vendor/leaflet/images/marker-icon.png','vendor/leaflet/images/marker-icon-2x.png','vendor/leaflet/images/marker-shadow.png']);
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 const sizes=[['small',320,640],['mobile',390,844],['tablet',768,1024],['desktop',1440,900],['tesla',1920,1080]];
 const fixture={version:1,inputs:{capacity:75,consumption:15,start:20,target:80,efficiency:90,power:10,homeRate:.2,publicRate:.4,annualKm:15000,publicShare:25,insuranceAnnual:600,taxAnnual:100,maintenanceAnnual:150,parkingAnnual:0,otherAnnual:60,tireSetCost:800,tireLifeKm:40000,petrolConsumption:6,petrolPrice:1.6,pumaInsurance:500,pumaTax:100,pumaMaintenance:350,pumaParking:0,pumaOther:60,pumaTireCost:600,pumaTireLifeKm:40000},checks:{docs:true,insurance:true,charge:true}};
@@ -38,6 +38,20 @@ function emitCapture(name,buffer){
       assert.equal(await page.locator('#no-car-welcome img').evaluate(img=>img.naturalWidth),1320);
       assert(await page.locator('#no-car-welcome').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}));
       if(name==='desktop')assert(await page.locator('#mt-page-title').isVisible());
+      assert(await page.locator('#pd-glance').isVisible());
+      assert.equal(await page.locator('#pre-delivery').evaluate(e=>e.open),false);
+      assert.equal(await page.locator('#pd-overview-delivery').textContent(),'3 / 11');
+      assert.equal(await page.locator('#pd-overview-range').textContent(),'500 km');
+      assert(await page.locator('#pd-glance svg').count()===4);
+      assert(await page.locator('.pd-overview button').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().height>=44&&b.scrollWidth<=b.clientWidth)));
+      if(name!=='tesla'){
+        await page.locator('[data-pd-jump=charge]').focus();await page.locator('[data-pd-jump=charge]').press('Enter');
+        assert.equal(await page.evaluate(()=>document.activeElement.parentElement.id),'pd-section-charge');
+        assert(await page.locator('#pre-delivery').evaluate(e=>e.open));
+        await page.locator('#pre-delivery > summary').click();
+        await page.locator('#pd-section-charge').evaluate(e=>e.open=false);
+        await page.evaluate(()=>scrollTo(0,0));
+      }
       if((name==='mobile'&&scheme==='light')||(name==='desktop'&&scheme==='dark'))emitCapture(name+'-start',await page.screenshot({type:'jpeg',quality:70,animations:'disabled',scale:'css'}));
 
       if(name==='tesla'){
@@ -48,7 +62,7 @@ function emitCapture(name,buffer){
         assert.equal(await page.evaluate(()=>localStorage.getItem('mitesla-presentation')),'coche','Persisted car presentation after reload');
         assert.equal(await page.evaluate(()=>document.body.dataset.presentation),'coche','Runtime car presentation after reload: '+errors.join('; '));
         await page.locator('#pd-open-planner').waitFor({state:'hidden'});
-        assert(!(await page.locator('#pd-open-planner').isVisible()));assert(!(await page.locator('#pre-delivery').isVisible()));
+        assert(!(await page.locator('#pd-open-planner').isVisible()));assert(!(await page.locator('#pre-delivery').isVisible()));assert(!(await page.locator('#pd-glance').isVisible()));
         assert(await page.locator('.nav-coche').isVisible());
         await page.locator('.nav-coche button[data-vista="dashboard"]').click();
         const sizes=await page.locator('.nav-coche button').evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().height));assert(sizes.every(h=>h>=64));
@@ -136,6 +150,18 @@ function emitCapture(name,buffer){
         const buffer=await page.screenshot({type:'jpeg',quality:65,animations:'disabled',scale:'css'});
         assert(buffer.length<180000,'capture unexpectedly large');
         emitCapture(name+'-'+scheme,buffer);
+      }
+      if(name!=='tesla'){
+        for(const [view,asset] of [['cargas','charging'],['viajes','journeys']]){
+          await page.evaluate(v=>{mostrar(v);scrollTo(0,0)},view);
+          const img=page.locator('#vista-'+view+' .mt-context-media img');
+          assert(await img.isVisible());
+          assert.equal(await img.evaluate(async e=>{await e.decode();return e.naturalWidth}),960);
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'context overflow '+view);
+          if((name==='desktop'&&scheme==='dark'&&view==='cargas')||(name==='mobile'&&scheme==='light'&&view==='viajes')){
+            emitCapture(name+'-'+asset,await page.screenshot({type:'jpeg',quality:65,animations:'disabled',scale:'css'}));
+          }
+        }
       }
       await page.evaluate(()=>mostrar('ajustes'));
       await page.locator('#pd-device-panel > summary').click();

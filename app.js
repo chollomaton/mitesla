@@ -771,7 +771,7 @@ function confirmarAccion(titulo, texto, onConfirmar, textoBoton, seguro){
 }
 
 /* ---------- Versión de la app instalada (para saber si está al día) ---------- */
-var APP_VERSION = '2026.12.28-pre-delivery-v2.13-visual';
+var APP_VERSION = '2026.12.29-pre-delivery-v2.14-studio';
 
 /* ---------- Modelo de datos (semilla + localStorage) ---------- */
 var SCHEMA_VERSION = 2;
@@ -1764,7 +1764,7 @@ function renderViajes(){
       '<button type="button" class="btn-duplicar" data-duplicar-viaje="'+v.id+'" data-icon="duplicar" aria-label="Duplicar"></button>'+
       '<button type="button" class="btn-borrar" data-borrar-viaje="'+v.id+'" data-icon="papelera" aria-label="Eliminar"></button>'+
       '</div>';
-  }) : '<div class="vacio"><span class="em">🚗</span><p>'+(qViajes ? 'Sin viajes que coincidan con la búsqueda.' : (filtroViajeActivo==='todo' ? 'Todavía no hay viajes. Añade el primero con "+ Añadir".' : 'Sin viajes en este periodo.'))+'</p></div>';
+  }) : '<div class="vacio"><span class="em mt-empty-icon" data-icon="coche" aria-hidden="true"></span><p>'+(qViajes ? 'Sin viajes que coincidan con la búsqueda.' : (filtroViajeActivo==='todo' ? 'Todavía no hay viajes. Añade el primero con "+ Añadir".' : 'Sin viajes en este periodo.'))+'</p></div>';
 
   aplicarIconos();
 }
@@ -2629,14 +2629,14 @@ function renderDashboard(){
     return '<div class="fila"><div class="ico viaje" data-icon="ruta"></div>'+
       '<div class="fila-tx"><div class="t1">'+esc(v.origen)+' → '+esc(v.destino)+'</div><div class="t2">'+fechaCorta(v.fecha)+' · '+v.duracion_min+' min</div></div>'+
       '<div class="fila-r"><div class="r1">'+fmt1(v.km)+' km</div><div class="r2">'+fmt1(c,' kWh/100km')+'</div></div></div>';
-  }).join('') || '<div class="vacio"><span class="em">🚗</span><p>Todavía no hay viajes registrados.</p></div>';
+  }).join('') || '<div class="vacio"><span class="em mt-empty-icon" data-icon="coche" aria-hidden="true"></span><p>Todavía no hay viajes registrados.</p></div>';
 
   var cargas = DATOS.cargas.slice().sort(function(a,b){ return new Date(b.fecha)-new Date(a.fecha); }).slice(0,2);
   document.getElementById('dash-cargas').innerHTML = cargas.map(function(c){
     return '<div class="fila"><div class="ico carga" data-icon="rayo"></div>'+
       '<div class="fila-tx"><div class="t1">'+esc(c.lugar)+'</div><div class="t2">'+fechaCorta(c.fecha)+' · '+fmtBateria(c.bateria_inicial)+' → '+fmtBateria(c.bateria_final)+'</div></div>'+
       '<div class="fila-r"><div class="r1">'+fmt1(c.kwh)+' kWh</div><div class="r2">'+euros(costeCarga(c))+'</div></div></div>';
-  }).join('') || '<div class="vacio"><span class="em">⚡</span><p>Todavía no hay cargas registradas.</p></div>';
+  }).join('') || '<div class="vacio"><span class="em mt-empty-icon" data-icon="rayo" aria-hidden="true"></span><p>Todavía no hay cargas registradas.</p></div>';
 
   aplicarIconos();
 }
@@ -2685,7 +2685,7 @@ function renderCargas(){
       '<button type="button" class="btn-duplicar" data-duplicar-carga="'+c.id+'" data-icon="duplicar" aria-label="Duplicar"></button>'+
       '<button type="button" class="btn-borrar" data-borrar-carga="'+c.id+'" data-icon="papelera" aria-label="Eliminar"></button>'+
       '</div>';
-  }) : '<div class="vacio"><span class="em">⚡</span><p>'+(qCargas ? 'Sin cargas que coincidan con la búsqueda.' : (filtroCargaActivo==='todo' ? 'Todavía no hay cargas. Añade la primera con "+ Añadir".' : 'Sin cargas de este tipo.'))+'</p></div>';
+  }) : '<div class="vacio"><span class="em mt-empty-icon" data-icon="rayo" aria-hidden="true"></span><p>'+(qCargas ? 'Sin cargas que coincidan con la búsqueda.' : (filtroCargaActivo==='todo' ? 'Todavía no hay cargas. Añade la primera con "+ Añadir".' : 'Sin cargas de este tipo.'))+'</p></div>';
 
   aplicarIconos();
 }
